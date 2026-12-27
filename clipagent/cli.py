@@ -44,7 +44,7 @@ def short(u) -> str:
 @click.group()
 @click.option("-v", "--verbose", is_flag=True)
 def main(verbose: bool) -> None:
-    """Clip agent: autonomous production, gated publishing, on your own real accounts."""
+    """ClipSmelt: autonomous production, gated publishing, on your own real accounts."""
     logging.basicConfig(level=logging.INFO if verbose else logging.WARNING, format="%(message)s")
     init_engine()
 

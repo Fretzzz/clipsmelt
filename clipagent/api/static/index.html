@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Clip Agent</title>
+<title>ClipSmelt</title>
 <style>
   :root {
     --bg:#0d0f13; --panel:#151920; --panel2:#1b2029; --panel3:#222834; --line:#283040;
@@ -192,7 +192,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><div class="logo">▶</div>Clip Agent</div>
+  <div class="brand"><div class="logo">▶</div>ClipSmelt</div>
   <span class="chip" id="mode" title="">–</span>
   <span class="chip test" id="testmode" hidden title="Dry-run: nothing is actually published to any platform.">🧪 Test mode<span class="long">: nothing gets posted</span></span>
   <span class="spacer"></span>
@@ -337,7 +337,7 @@ function render() {
   $("#halted").style.display = o.settings.halt ? "block" : "none";
   $("#kill").innerHTML = o.settings.halt ? "▶ Resume" : '⏸ Pause<span class="long"> everything</span>';
   $("#kill").className = o.settings.halt ? "ok" : "danger";
-  document.title = o.settings.halt ? "Paused · Clip Agent" : (countReview() ? `(${countReview()}) Clip Agent` : "Clip Agent");
+  document.title = o.settings.halt ? "Paused · ClipSmelt" : (countReview() ? `(${countReview()}) ClipSmelt` : "ClipSmelt");
 
   const toReview = S.clips.filter(c => c.state === "AWAITING_APPROVAL").sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   const ready = S.clips.filter(c => c.state === "READY_MANUAL"), queued = S.line.items;

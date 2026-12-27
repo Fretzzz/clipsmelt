@@ -310,7 +310,7 @@ def yt_callback(state: str = "", code: str = "", error: str = ""):
         msg = f"Not connected: {e}"
     return ("<!doctype html><meta charset=utf-8><meta name=color-scheme content=dark><title>YouTube</title>"
             "<body style='font:16px system-ui;background:#0d0f13;color:#e8ebf1;display:grid;place-items:center;height:90vh'>"
-            f"<div><p>{escape(msg)}</p><a style='color:#7d9bff' href='/#accounts'>Back to Clip Agent</a></div>")
+            f"<div><p>{escape(msg)}</p><a style='color:#7d9bff' href='/#accounts'>Back to ClipSmelt</a></div>")
 
 
 @app.post("/api/clips/{cid}/reject")

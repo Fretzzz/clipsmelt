@@ -1,30 +1,48 @@
 <div align="center">
 
-# 🎬 Clip Agent
+# 🔥 ClipSmelt
 
-**Turns long footage into finished vertical clips, posts them, and submits them for payment.**
+**The clipping machine for paid clipping campaigns.**
 
-You approve the clips. It does the rest.
+Brands on [Content Rewards](https://contentrewards.com) and Whop pay clippers for every 1,000 views.
+ClipSmelt melts a campaign's raw footage down to its best moments, edits them,
+posts them and submits them for payout. You approve the clips. It does the rest.
 
-![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-dashboard-009688?logo=fastapi&logoColor=white)
-![FFmpeg](https://img.shields.io/badge/FFmpeg-video-007808?logo=ffmpeg&logoColor=white)
+![Built for clipping](https://img.shields.io/badge/built_for-clipping_campaigns-FF6A00)
+![Content Rewards](https://img.shields.io/badge/submits_to-Content_Rewards-7C5CFF)
 ![Platforms](https://img.shields.io/badge/posts_to-YouTube_%C2%B7_Instagram-FF0033)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+[![MIT license](https://img.shields.io/badge/license-MIT-2EA043)](LICENSE)
 
-<img src="docs/images/dashboard.png" alt="The Clip Agent dashboard with three demo clips waiting for review" width="860">
+<img src="docs/images/dashboard.png" alt="The ClipSmelt dashboard with clips waiting for review" width="860">
 
 </div>
 
-Clip Agent is a self-hosted tool for clipping campaigns, where brands pay creators per 1,000 views
-(built around [Content Rewards](https://contentrewards.com)). Give it the footage a campaign provides and it
-finds the best moments, edits them, checks them against the campaign's rules and posts them to your own accounts
-through the platforms' official APIs.
+## What is clipping?
+
+A brand, streamer or app puts up a budget and a folder of footage. Clippers cut it into Shorts and Reels, post them on
+their own accounts, and get paid per 1,000 views. Platforms such as **Content Rewards** run these campaigns: each has its
+own pay rate, required tags, clip lengths and deadlines, and a clip that misses one rule can earn nothing.
+
+That's a lot of work per clip. ClipSmelt handles it:
+
+| Clipping by hand | With ClipSmelt |
+|---|---|
+| Read every brief and compare what campaigns pay | Ranks campaigns by pay rate, budget left and fit with your accounts |
+| Scrub through hours of footage | Finds the strongest moments for you |
+| Cut, caption and resize every clip | Edits them to 9:16 with a hook and word-by-word captions |
+| Remember each campaign's tags, mentions and banned topics | Checks every clip against the campaign's rules |
+| Post one by one at the right hours | Posts from a queue, within safe daily limits |
+| Submit the link before the window closes | Submits to Content Rewards right after posting |
+| Track views and payouts in a spreadsheet | Shows posts, reviews and earnings on one dashboard |
+
+It isn't affiliated with Content Rewards or Whop.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Footage] --> B[Find moments] --> C[Edit and check] --> D{You approve} --> E[Post] --> F[Get paid]
+    A[Campaign] --> B[Find moments] --> C[Edit and check] --> D{You approve} --> E[Post] --> F[Submit]
 ```
 
 ## What it does
@@ -44,8 +62,8 @@ flowchart LR
 You need **Python 3.11+** and **[FFmpeg](https://ffmpeg.org/download.html)** on your PATH. The commands are for Windows PowerShell.
 
 ```powershell
-git clone https://github.com/Fretzzz/clip-agent.git
-cd clip-agent
+git clone https://github.com/Fretzzz/clipsmelt.git
+cd clipsmelt
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[whisper,llm,dev]"
 copy .env.example .env
@@ -87,8 +105,8 @@ fine; with a real account, do each task before you tick it off.
 | `agent status` | Shows what's waiting, posted and earning |
 | `agent halt` / `agent resume` | Stops everything / starts again |
 
-**Add a campaign:** copy [`campaigns/TEMPLATE.json`](campaigns/TEMPLATE.json), fill it in from the brief and run
-`agent campaign add`. Every field is explained in [`campaigns/README.md`](campaigns/README.md).
+**Add a clipping campaign:** copy [`campaigns/TEMPLATE.json`](campaigns/TEMPLATE.json), fill it in from the brief and run
+`agent campaign add`. It holds the pay rate, budget, clip lengths, required tags and banned topics. Every field is explained in [`campaigns/README.md`](campaigns/README.md).
 
 **Connect an account:** open **Accounts** in the dashboard. You sign in on Google's or Meta's own page; this tool
 never sees your password.

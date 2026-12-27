@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "clipagent"
 version = "0.1.0"
-description = "Clip factory with a gated publishing autopilot for Content Rewards / Whop campaigns, on your own real accounts."
+description = "ClipSmelt: turns campaign footage into clips, posts them and submits them for clipping campaigns such as Content Rewards."
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
