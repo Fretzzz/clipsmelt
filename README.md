@@ -24,15 +24,7 @@ through the platforms' official APIs.
 
 ```mermaid
 flowchart LR
-    A[Campaign footage] --> B[Transcribe<br>and find moments]
-    B --> C[Edit to 9:16]
-    C --> D[Quality and<br>rule checks]
-    D --> E{You approve}
-    E -->|yes| F[Final edit]
-    E -->|no| X[Discarded]
-    F --> G[Posting queue]
-    G --> H[YouTube<br>Instagram]
-    H --> I[Submitted<br>for payout]
+    A[Footage] --> B[Find moments] --> C[Edit and check] --> D{You approve} --> E[Post] --> F[Get paid]
 ```
 
 ## What it does
