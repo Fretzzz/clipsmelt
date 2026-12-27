@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import accounts, audit, scheduler
+from . import accounts, audit, scheduler, versions
 from .config import get_settings
 from .models import Approval, Campaign, Clip, PlatformAccount, Post, utcnow
 from .policy import check_publish
@@ -162,8 +162,9 @@ def publish_one(s: Session, post: Post, now: datetime | None = None, log=print) 
         audit.log(s, "policy", "post", post.id, "publish.denied", reasons=list(decision.reasons))
         log(f"  publish denied: {decision.reason}")
         return
-    req = PublishRequest(clip=clip, account=acct, video=storage().path(clip.render_key),
-                         title=clip.title or camp.title, caption=post.caption or clip.caption_text or "",
+    version = versions.get(clip, post.platform)
+    req = PublishRequest(clip=clip, account=acct, video=storage().path(version["key"]),
+                         title=version["title"] or camp.title, caption=post.caption or clip.caption_text or "",
                          mode=post.mode, disclosure=camp.disclosure_required,
                          synthetic_media=clip.uses_synthetic_media)
     try:

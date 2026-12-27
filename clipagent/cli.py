@@ -495,6 +495,23 @@ def clip_words_cmd(cid: str, spec: str) -> None:
         click.echo(f"{short(clip.id)}: {len(words)} words")
 
 
+@clip.command("version")
+@click.argument("cid")
+@click.argument("platform", type=click.Choice(["youtube", "instagram"]))
+@click.argument("video", type=click.Path(exists=True, dir_okay=False))
+@click.argument("title")
+def clip_version(cid: str, platform: str, video: str, title: str) -> None:
+    """Use a different cut and title of this clip on one platform. The video must be in DATA_DIR/media."""
+    from . import versions
+    with session_scope() as s:
+        c = resolve(s, Clip, cid)
+        try:
+            v = versions.put(s, c, platform, Path(video), title)
+        except ValueError as e:
+            raise click.ClickException(str(e)) from None
+        click.echo(f"{short(c.id)} on {platform}: {v['title']!r} ({v['duration']:.1f}s)")
+
+
 @clip.command("show")
 @click.argument("cid")
 def clip_show(cid: str) -> None:

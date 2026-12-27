@@ -16,7 +16,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import accounts, audit
+from . import accounts, audit, versions
 from .db import session_scope
 from .models import Campaign, Clip, OAuthCredential, PlatformAccount, Post, utcnow
 from .publishers.base import load_tokens, store_tokens
@@ -172,7 +172,7 @@ def _hashtags(rules: dict) -> list[str]:
 
 def default_caption(clip: Clip, camp: Campaign, platform: str = "instagram") -> str:
     rules = camp.rules_json or {}
-    title = clip.title or camp.title
+    title = versions.get(clip, platform)["title"] or camp.title
     line = (rules.get("caption_template") or "{title}").replace("{title}", title)
     for ph in rules.get("required_phrases") or []:
         if ph.lower() not in line.lower():
@@ -222,6 +222,8 @@ def preview(s: Session, clip: Clip, acct: PlatformAccount | None, caption: str |
     plat = acct.platform if acct else "instagram"
     caption = default_caption(clip, camp, plat) if caption is None else caption
     blockers, waits = list(caption_problems(caption, camp, plat)), []
+    if why := versions.problem(clip, plat):
+        blockers.append(why)
     if s.scalars(select(Post.id).where(Post.clip_id == clip.id, Post.platform == plat, Post.mode != "dry_run",
                                        Post.status.in_(("PUBLISHED", "PUBLISHING", "CLAIMED")))).first():
         blockers.append(f"this clip is already on {plat.capitalize()}")
