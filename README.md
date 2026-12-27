@@ -163,3 +163,7 @@ tests/           run with: python -m pytest -q
 ```powershell
 git config core.hooksPath .githooks
 ```
+
+## License
+
+[MIT](LICENSE)

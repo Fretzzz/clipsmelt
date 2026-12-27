@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "clipagent"
 version = "0.1.0"
 description = "Clip factory with a gated publishing autopilot for Content Rewards / Whop campaigns, on your own real accounts."
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
   "click>=8.1",
