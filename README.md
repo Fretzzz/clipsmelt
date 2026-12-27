@@ -54,7 +54,7 @@ flowchart LR
 | 🤫 **Cuts the silences** | Only the parts where somebody talks or reacts stay in, with captions kept in time |
 | 💬 **Captions every word** | One word at a time, placed away from faces, cards and prices |
 | ✅ **Checks the rules** | Length, required tags, banned topics, repeats and loudness, before anything can go out |
-| 📅 **Posts on a schedule** | Daily limits, gaps between posts and the hours your audience is awake |
+| 📅 **Posts at peak hours** | Only in the hours each platform is expected to get the most views, with daily limits and gaps between posts |
 | 🤖 **Autopilot** | Optional, chosen per campaign: approved clips are edited, posted and submitted with no more clicks |
 | ⏸ **Pauses instantly** | One button stops everything, or just one account |
 

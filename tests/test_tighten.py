@@ -62,3 +62,20 @@ def test_final_edit_can_be_redone_until_it_is_queued(session, monkeypatch):
     session.flush()
     with pytest.raises(ValueError, match="queue"):
         finish.again(session, clip)
+
+
+def test_faint_voices_are_cut_and_early_words_move_to_their_sound(tmp_path, monkeypatch):
+    monkeypatch.setattr(t, "voices", lambda s: [(3.0, 3.8), (6.0, 7.1), (9.0, 9.6)])                 # someone far away at 3
+    v = _video(tmp_path / "base.mp4", "between(t,0.2,1.3)+between(t,6,7.1)+between(t,9,9.6)")
+    talk = [*TALK, {"w": "wow", "s": 8.2, "e": 8.9}]
+    _, words, end, *_ = t.apply(v, talk, 0.0, 12.0)
+    parts = t.plan(v, talk, 12.0)
+    assert not any(a < 3.4 < b for a, b in parts) and end < 6.5
+    wow = words[-1]
+    assert wow["w"] == "wow" and abs(wow["s"] - t.moved(9.0, parts)) < .2
+
+
+def test_words_the_transcript_times_badly_keep_their_caption():
+    parts = [(0.0, 2.0), (6.0, 8.0)]
+    words = [{"w": "zero", "s": 1.0, "e": 1.02}, {"w": "tail", "s": 1.6, "e": 5.0}, {"w": "gone", "s": 4.0, "e": 4.4}, {"w": "back", "s": 6.5, "e": 7.0}]
+    assert [w["w"] for w in t.move_words(words, parts)] == ["zero", "tail", "back"]

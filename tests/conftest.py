@@ -17,6 +17,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("AUTONOMY_LEVEL", "L1")
     monkeypatch.setenv("DRY_RUN", "true")
     monkeypatch.setenv("LIVE_PLATFORMS", "")          # the real .env may turn Instagram live
+    monkeypatch.setenv("PEAK_HOURS", "")
+    monkeypatch.setenv("WAKING_HOURS", "0-24")
     monkeypatch.setenv("AUDIENCE_HOURS_UTC", "")      # tests must not depend on the time of day
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     monkeypatch.setenv("CLIPAGENT_KEK", "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")

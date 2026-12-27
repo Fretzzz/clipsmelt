@@ -546,7 +546,7 @@ function renderIgConnect() {
       <div class="row"><input id="igToken" type="password" autocomplete="off" placeholder="Paste the access token (starts with IG… or EAA…)" style="flex:1;min-width:240px">
         <input id="igId" inputmode="numeric" autocomplete="off" placeholder="Instagram account ID (number next to the username in Meta)" style="flex:1;min-width:200px">
         <button class="primary" id="igConnectBtn">Connect</button></div></details></div>`;
-  $("#igToken").value = keep.token; $("#igId").value = keep.id || "17841460734357286";
+  $("#igToken").value = keep.token; $("#igId").value = keep.id;
   if (keep.open) $("#igConnect details").open = true;
   $("#igConnectBtn").onclick = async () => {
     const token = $("#igToken").value.trim(); if (!token) { toast("Paste the token first"); return; }
@@ -587,7 +587,8 @@ async function openPost(clipId) {
     $("#pGo").disabled = r.blockers.length > 0;
   };
   let tmr; $("#pCap").oninput = () => { clearTimeout(tmr); tmr = setTimeout(check, 500); };
-  $("#pAcc").onchange = () => { if ($("#pCap").value === given) firstLoad = true; check(); };   // each platform has its own tags $("#pCancel").onclick = () => d.close();
+  $("#pAcc").onchange = () => { if ($("#pCap").value === given) firstLoad = true; check(); };   // each platform has its own tags
+  $("#pCancel").onclick = () => d.close();
   $("#pQueue").onclick = async () => {
     $("#pQueue").disabled = $("#pGo").disabled = true;
     try { const r = await post(`/api/clips/${clipId}/queue`, { account_id: $("#pAcc").value, caption: $("#pCap").value });

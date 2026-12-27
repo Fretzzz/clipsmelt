@@ -102,11 +102,32 @@ def awake(t: datetime) -> datetime:
     return day if loc.hour < a else day + timedelta(days=1)
 
 
-def good_time(t: datetime, by_itself: bool) -> datetime:
-    """The first moment from t on that suits a post: your daytime when you submit by hand, otherwise the
-    hours your viewers are up (AUDIENCE_HOURS_UTC, may run past midnight)."""
+def new_york(t: datetime) -> datetime:
+    """t on New York's clock, daylight saving included (Windows has no time zone database)."""
+    u = t.astimezone(timezone.utc)
+    sunday = lambda month, n: (lambda d: d + timedelta(days=(6 - d.weekday()) % 7 + 7 * (n - 1)))(datetime(u.year, month, 1, tzinfo=timezone.utc))
+    summer = sunday(3, 2) + timedelta(hours=7) <= u < sunday(11, 1) + timedelta(hours=6)
+    return u.astimezone(timezone(timedelta(hours=-4 if summer else -5)))
+
+
+def peak(t: datetime, hours: tuple[int, int]) -> datetime:
+    """The first moment from t on inside the peak hours, New York time."""
+    a, b = hours
+    ny = new_york(t)
+    if a <= ny.hour < b:
+        return t
+    day = ny.date() if ny.hour < a else ny.date() + timedelta(days=1)
+    guess = datetime(day.year, day.month, day.day, a, tzinfo=ny.tzinfo)
+    return guess + timedelta(hours=a - new_york(guess).hour)          # the clocks changed in between
+
+
+def good_time(t: datetime, by_itself: bool, platform: str = "") -> datetime:
+    """The first moment from t on that suits a post: your daytime when you submit by hand, otherwise the platform's
+    peak hours (PEAK_HOURS), or the hours your viewers are up (AUDIENCE_HOURS_UTC, may run past midnight)."""
     if not by_itself:
         return awake(t)
+    if best := get_settings().peak_hours.get(platform):
+        return peak(t, best)
     hours = get_settings().audience_hours_utc
     if not hours:
         return t
@@ -132,7 +153,7 @@ def view(s: Session, now: datetime | None = None) -> list[dict]:
         for p in _line(s, aid):
             eta = None if held else next_time(times, accounts.effective_cap(acct), now)
             if eta:
-                eta = good_time(eta, by_itself)
+                eta = good_time(eta, by_itself, acct.platform)
                 times.append(eta)
             out.append({"id": str(p.id), "clip_id": str(p.clip_id), "account": "@" + acct.handle.lstrip("@"),
                         "platform": acct.platform, "held": held,
@@ -238,7 +259,7 @@ def _claim_next(account_id, now: datetime, log=print):
         if any(p.status == "CHECKING" for p in line) or igc.pacing_problems(s, acct, now):
             return None
         from .cr_submit import ready
-        if good_time(now, ready(s)) != now:
+        if good_time(now, ready(s), acct.platform) != now:
             return None
         for p in line:
             clip = s.get(Clip, p.clip_id)

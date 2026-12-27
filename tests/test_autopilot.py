@@ -153,8 +153,10 @@ def test_temporary_submit_errors_stop_after_four_tries(session, world):
     assert len(n) == 2 * cr_submit.MAX_TRIES
 
 
-def test_waking_hours():
+def test_waking_hours(monkeypatch):
+    from dataclasses import replace
     from datetime import datetime
+    monkeypatch.setattr(posting, "get_settings", lambda s=posting.get_settings(): replace(s, waking_hours=(9, 23)))
     tz = datetime.now().astimezone().tzinfo
     at = lambda d, h: datetime(2026, 12, d, h, 30, tzinfo=tz)
     assert posting.awake(at(27, 12)) == at(27, 12)
@@ -171,6 +173,23 @@ def test_audience_hours_when_submitting_is_automatic(monkeypatch):
     t = posting.good_time(at(27, 9), True)
     assert (t.day, t.hour, t.minute) == (27, 17, 0)
     assert posting.good_time(at(27, 9), False) == posting.awake(at(27, 9))      # you submit by hand: your daytime
+
+
+def test_peak_hours_follow_new_york(monkeypatch):
+    from dataclasses import replace
+    from datetime import datetime, timezone
+    monkeypatch.setattr(posting, "get_settings", lambda s=posting.get_settings(): replace(s, peak_hours={"youtube": (16, 20)}, audience_hours_utc=(17, 3)))
+    at = lambda mo, d, h: datetime(2026, mo, d, h, 30, tzinfo=timezone.utc)
+    t = posting.good_time(at(12, 27, 17), True, "youtube")                      # noon in New York: wait for 4 PM
+    assert (t.astimezone(timezone.utc).day, t.astimezone(timezone.utc).hour) == (27, 21)
+    assert posting.good_time(at(12, 27, 22), True, "youtube") == at(12, 27, 22)
+    t = posting.good_time(at(12, 28, 1), True, "youtube").astimezone(timezone.utc)          # 8:30 PM: tomorrow
+    assert (t.day, t.hour) == (28, 21)
+    assert posting.good_time(at(7, 1, 12), True, "youtube").astimezone(timezone.utc).hour == 20                # summer time
+    assert posting.good_time(at(10, 31, 23), True, "youtube").astimezone(timezone.utc) == at(10, 31, 23)
+    t = posting.good_time(datetime(2026, 11, 1, 1, tzinfo=timezone.utc), True, "youtube").astimezone(timezone.utc)
+    assert (t.day, t.hour) == (1, 21)                                            # the night the clocks go back
+    assert posting.good_time(at(12, 27, 17), True, "instagram") == at(12, 27, 17)            # no peak set: viewers are up
 
 
 def test_vault_is_sealed(session):

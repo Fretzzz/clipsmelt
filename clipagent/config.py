@@ -62,6 +62,7 @@ class Settings:
     prime_hours: tuple[int, ...] = (12, 15, 18, 20, 22)   # local hours, audience timing
     waking_hours: tuple[int, int] = (9, 23)               # queue posts only then, unless submitting is automatic
     audience_hours_utc: tuple[int, int] | None = None     # when submitting is automatic: post while viewers are up
+    peak_hours: dict = field(default_factory=dict)       # platform -> (from, to), New York time: the hours expected to get the most views
     approval_reminder_h: int = 12
     approval_expire_h: int = 48
     raw_source_retention_days: int = 30
@@ -106,6 +107,8 @@ def get_settings() -> Settings:
         llm_model=os.environ.get("LLM_MODEL", "claude-opus-5-5"),
         audience_hours_utc=(tuple(int(x) for x in os.environ["AUDIENCE_HOURS_UTC"].split("-"))
                             if os.environ.get("AUDIENCE_HOURS_UTC") else None),
+        peak_hours={p.strip().lower(): tuple(int(x) for x in h.split("-")) for p, _, h in
+                    (x.partition(":") for x in os.environ.get("PEAK_HOURS", "").split(",") if ":" in x)},
         waking_hours=tuple(int(x) for x in os.environ.get("WAKING_HOURS", "9-23").split("-")),
         youtube_client_id=os.environ.get("YOUTUBE_CLIENT_ID", ""),
         youtube_client_secret=os.environ.get("YOUTUBE_CLIENT_SECRET", ""),

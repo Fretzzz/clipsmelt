@@ -17,6 +17,8 @@ MIN_CUT = 0.45             # shorter pauses are natural rhythm
 MIN_KEEP = 0.30            # no flashes between two cuts
 QUIETER_DB = 3.0           # a reaction without words stays only when it is about as loud as the talking
 MIN_LOUD = 0.5             # and lasts at least this long
+FAINT_DB = 14.0            # voices this far under the talking are in the background, not the subject
+LATE_S = 0.8               # transcripts start a word up to this long before it is heard
 LAST_S = 1.0
 RATE = 16000
 STEP = 0.05
@@ -49,21 +51,40 @@ def _merge(spans, gap: float = 0.0) -> list[tuple[float, float]]:
     return [(a, b) for a, b in out]
 
 
-def loud_parts(sound, speech, quieter_db: float = QUIETER_DB) -> list[tuple[float, float]]:
+def _levels(sound, spans):
+    """Loudness per step (smoothed over a quarter second, so a click isn't a reaction) and which steps are inside `spans`."""
     import numpy as np
     n = int(RATE * STEP)
     k = len(sound) // n
-    if not k or not speech:
-        return []
     db = 20 * np.log10(np.sqrt((sound[: k * n].reshape(k, n) ** 2).mean(1)) + 1e-5)
-    db = np.convolve(np.pad(db, 2, mode="edge"), np.ones(5) / 5, mode="valid")          # a quarter second, so a click isn't a reaction
+    if k:
+        db = np.convolve(np.pad(db, 2, mode="edge"), np.ones(5) / 5, mode="valid")
     at = (np.arange(k) + .5) * STEP
-    talk = np.zeros(k, bool)
-    for a, b in speech:
-        talk |= (at >= a) & (at <= b)
+    inside = np.zeros(k, bool)
+    for a, b in spans:
+        inside |= (at >= a) & (at <= b)
+    return db, inside
+
+
+def _above(db, limit, where=None) -> list[tuple[float, float]]:
+    import numpy as np
+    on = db > limit if where is None else (db > limit) & where
+    return _merge([(float(i * STEP), float((i + 1) * STEP)) for i in np.flatnonzero(on)], 1e-6)
+
+
+def heard(sound, speech) -> list[tuple[float, float]]:
+    """The part of `speech` you can actually hear the subject in."""
+    import numpy as np
+    db, talk = _levels(sound, speech)
     if not talk.any():
         return []
-    return _merge([(i * STEP, (i + 1) * STEP) for i in np.flatnonzero(db > np.median(db[talk]) - quieter_db)], 1e-6)
+    return [p for p in _merge(_above(db, np.percentile(db[talk], 65) - FAINT_DB, talk), 0.25) if p[1] - p[0] >= 0.1]
+
+
+def loud_parts(sound, speech, quieter_db: float = QUIETER_DB) -> list[tuple[float, float]]:
+    import numpy as np
+    db, talk = _levels(sound, speech)
+    return _above(db, np.median(db[talk]) - quieter_db) if talk.any() else []
 
 
 def plan(video: Path, words: list[dict], dur: float, min_len: float = 0.0, keep: list[tuple[float, float]] = ()) -> list[tuple[float, float]]:
@@ -71,7 +92,7 @@ def plan(video: Path, words: list[dict], dur: float, min_len: float = 0.0, keep:
     whole = [(0.0, dur)]
     sound = _sound(video)
     spoken = [(w["s"], w["e"]) for w in words if not w.get("hype") and w["e"] > 0 and w["s"] < dur]
-    speech = _merge([*spoken, *voices(sound)])
+    speech = heard(sound, _merge([*spoken, *voices(sound)]))
     if sum(b - a for a, b in speech) < 0.10 * dur:            # a clip without talking isn't edited by its talking
         return whole
     spans = [(a - BEFORE, b + AFTER) for a, b in speech] + [p for p in loud_parts(sound, speech) if p[1] - p[0] >= MIN_LOUD]
@@ -98,12 +119,17 @@ def moved(t: float, parts) -> float:
 
 def move_words(words: list[dict], parts) -> list[dict]:
     out = []
-    for w in words:
-        mid = (max(w["s"], 0.0) + w["e"]) / 2
-        if any(a <= mid <= b for a, b in parts):
-            s, e = moved(w["s"], parts), moved(w["e"], parts)
-            if e - s >= 0.04:
-                out.append({**w, "s": s, "e": e})
+    for i, w in enumerate(words):
+        if w["e"] - w["s"] < .1:                               # transcripts give some words no length at all
+            w = {**w, "e": max(w["e"], min(w["s"] + .3, words[i + 1]["s"] if i + 1 < len(words) else w["s"] + .3))}
+        late = next((a for a, b in parts if w["s"] < a <= max(w["e"], w["s"]) + LATE_S), None)
+        if late is not None and not any(a <= w["s"] <= b - .1 for a, b in parts):       # written down before it is heard
+            nxt = words[i + 1]["s"] if i + 1 < len(words) else late + 1
+            if nxt > late + .08:
+                w = {**w, "s": late + min(BEFORE, .1, (nxt - late) / 3), "e": min(late + .1 + max(.35, min(w["e"] - w["s"], .6)), nxt)}
+        s, e = moved(w["s"], parts), moved(w["e"], parts)
+        if e - s >= 0.04 and max(min(b, w["e"]) - max(a, w["s"]) for a, b in parts) >= min(.06, (w["e"] - w["s"]) / 2):
+            out.append({**w, "s": s, "e": e})                  # heard, even if the transcript ends it late
     return out
 
 
