@@ -3,6 +3,7 @@ import subprocess
 import pytest
 from clipagent import finish
 from clipagent.media import ffmpeg as ff
+from clipagent.media import render as rd
 from clipagent.media import tighten as t
 
 TALK = [{"w": w, "s": s, "e": s + .3} for w, s in [("we", .2), ("open", .6), ("it", 1.0), ("look", 6.0), ("at", 6.4), ("that", 6.8)]]
@@ -84,6 +85,15 @@ def test_words_the_transcript_times_badly_keep_their_caption():
 def test_a_final_edit_that_came_out_too_loud_is_brought_back(tmp_path):
     v = _video(tmp_path / "final.mp4", "gte(t,0)", 5)
     before = ff.loudness(v)["integrated"]
-    gain = finish.level(v)
+    gain = rd.level(v)
     assert abs(before + 14) > 1 and abs(ff.loudness(v)["integrated"] + 14) < 1 and abs(gain - (-14 - before)) < .1
-    assert ff.probe(v).width == 216 and finish.level(v) == 0
+    assert ff.probe(v).width == 216 and rd.level(v) == 0
+
+
+def test_a_preview_without_its_quiet_parts_is_not_too_loud(tmp_path, monkeypatch):
+    monkeypatch.setattr(t, "voices", lambda s: [])
+    v = _video(tmp_path / "clip.mp4", "between(t,0.2,1.3)+between(t,6,7.1)")
+    out, *_, gone = t.apply(v, TALK, 0.0, 12.0)
+    assert gone > 6
+    rd.level(out)
+    assert abs(ff.loudness(out)["integrated"] - rd.TARGET_LUFS) <= 1

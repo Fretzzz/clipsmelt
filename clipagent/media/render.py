@@ -177,3 +177,19 @@ def loudness_chain(cut: list[str], tolerance: float = 1.0, max_iter: int = 4) ->
 def thumbnail(clip: Path, out: Path, at: float = 1.0) -> Path:
     ff.ffmpeg("-ss", f"{at:.2f}", "-i", str(clip), "-frames:v", "1", "-vf", "scale=270:-2", str(out))
     return out
+
+
+def level(video, tolerance: float = 1.0) -> float:
+    """Bring a video back to the target loudness, picture untouched. Cutting the quiet parts makes the average louder,
+    the final step plays one-channel sound on both speakers (3 dB more), and added sounds can raise it too.
+    Returns the change in dB."""
+    now = ff.loudness(video).get("integrated")
+    if now is None or now < -50 or abs(TARGET_LUFS - now) <= tolerance:
+        return 0.0
+    gain = TARGET_LUFS - now
+    out = video.with_name(video.stem + "_level.mp4")
+    ff.ffmpeg("-y", "-i", str(video), "-map", "0:v", "-map", "0:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+              "-af", f"volume={gain:.2f}dB" + (",alimiter=limit=0.79:attack=2:release=60:level=false" if gain > 0 else ""),
+              "-movflags", "+faststart", str(out))
+    out.replace(video)
+    return gain

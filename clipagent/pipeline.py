@@ -162,6 +162,7 @@ def render_clip(s: Session, clip: Clip, log=print, force_reframe: str | None = N
                                                teaser=(cand.scores or {}).get("teaser"))
             if gone:
                 res.duration = ff.probe(res.path).duration
+                rd.level(res.path)          # without its quiet parts it is louder on average
                 log(f"  cut {gone:.1f}s of silence")
         rd.thumbnail(res.path, out_dir / "thumb.jpg", at=min(1.5, res.duration / 2))
         clip.render_key = st.key_for(res.path)
