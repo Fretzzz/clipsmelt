@@ -14,7 +14,7 @@ posts them and submits them for payout. You approve the clips. It does the rest.
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 [![MIT license](https://img.shields.io/badge/license-MIT-2EA043)](LICENSE)
 
-<img src="docs/images/dashboard.png" alt="The ClipSmelt dashboard with clips waiting for review" width="860">
+<img src="docs/images/dashboard.png" alt="The ClipSmelt dashboard: scheduled clips in a row, each under its posting time" width="860">
 
 </div>
 
@@ -185,4 +185,4 @@ git config core.hooksPath .githooks
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The dashboard's font, Nunito, has its own licence: the [SIL Open Font License](clipagent/api/static/nunito-license.txt)

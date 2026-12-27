@@ -43,7 +43,7 @@ def _startup() -> None:
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    if TOKEN and request.url.path not in ("/login", "/healthz", "/oauth/youtube/callback"):
+    if TOKEN and request.url.path not in ("/login", "/healthz", "/fonts/nunito.woff2", "/oauth/youtube/callback"):
         supplied = request.headers.get("x-agent-token") or request.cookies.get("agent_token") or ""
         if not secrets.compare_digest(supplied.encode(), TOKEN.encode()):
             if request.method == "GET" and "text/html" in request.headers.get("accept", ""):
@@ -126,6 +126,12 @@ def _row_clip(s, c: Clip) -> dict:
 @app.get("/", response_class=HTMLResponse)
 def index():
     return (STATIC / "index.html").read_text(encoding="utf-8")
+
+
+@app.get("/fonts/nunito.woff2")
+def font():
+    """The page's lettering. Open to everyone, because the sign-in page uses it too."""
+    return FileResponse(STATIC / "nunito.woff2", media_type="font/woff2", headers={"Cache-Control": "public, max-age=31536000"})
 
 
 @app.get("/media/{key:path}")

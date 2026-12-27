@@ -4,21 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Sign in · ClipSmelt</title>
+<title>Sign in to ClipSmelt</title>
 <style>
+  @font-face { font-family:Nunito; src:url(/fonts/nunito.woff2) format("woff2"); font-weight:200 1000; font-display:swap; }
   * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background:radial-gradient(700px 420px at 50% -120px,rgba(255,110,60,.16),transparent 70%),#0c0a0b; color:#f6f1ee; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  form { width:100%; max-width:360px; padding:26px; border-radius:22px; background:#151213; border:1px solid rgba(255,236,226,.17); display:grid; gap:14px; }
-  h1 { margin:0; font-size:20px; } label { display:grid; gap:6px; color:#cfc6c1; }
-  input { font:inherit; padding:11px 12px; border-radius:10px; border:1px solid rgba(255,236,226,.17); background:#0f0c0d; color:inherit; }
-  button { font:inherit; font-weight:600; padding:11px; border-radius:10px; border:0; background:linear-gradient(135deg,#ffb14a,#ff6a3d); color:#260c02; cursor:pointer; }
-  button:disabled { opacity:.5; } :focus-visible { outline:2px solid #ff8a4d; outline-offset:2px; }
-  #msg { min-height:22px; color:#ff6b7a; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background:#0c1130; color:#f8f5ea; font:500 16px/1.5 Nunito,ui-rounded,"Segoe UI",system-ui,sans-serif; }
+  form { width:100%; max-width:340px; display:grid; gap:18px; }
+  h1 { margin:0 0 6px; font-size:34px; line-height:1; font-weight:800; display:flex; align-items:center; gap:13px; } h1 svg { width:21px; height:35px; } label { display:grid; gap:7px; color:#d3d8f5; }
+  input { font:inherit; padding:13px 17px; border-radius:14px; border:1px solid rgba(190,201,255,.34); background:#070a20; color:inherit; }
+  button { font-size:17px; font-weight:800; padding:14px; border-radius:99px; border:0; background:#ffcf33; color:#0f1438; cursor:pointer; } button:hover { background:#ffdc66; }
+  button:disabled { opacity:.5; } :focus-visible { outline:3px solid #ffcf33; outline-offset:2px; }
+  #msg { min-height:22px; color:#ff8579; }
 </style>
 </head>
 <body>
 <form id="f">
-  <h1>ClipSmelt</h1>
+  <h1><svg viewBox="0 0 15 25" aria-hidden="true"><rect width="15" height="25" rx="3.5" fill="#ffcf33"/><path d="M4.500 8v9l7-4.500z" fill="#070a20"/></svg>ClipSmelt</h1>
   <input type="text" name="username" value="clip-agent" autocomplete="username" hidden>
   <label>Dashboard password<input id="p" type="password" autocomplete="current-password" required autofocus></label>
   <button id="b">Sign in</button>
