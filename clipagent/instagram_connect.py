@@ -305,7 +305,7 @@ def post_now(s: Session, clip: Clip, acct: PlatformAccount, caption: str) -> Pos
                 p = s2.get(Post, pid)
                 if p.status in ("RETRY", "CLAIMED"):          # you are at the screen: say so instead of retrying
                     p.status = "FAILED"
-                    p.last_error = p.last_error or "Instagram has been failing; try again in half an hour"
+                    p.last_error = p.last_error or f"{p.platform.capitalize().replace('tube', 'Tube')} has been failing; try again in half an hour"
                     s2.get(Clip, p.clip_id).last_error = p.last_error
         finally:
             _running.discard(cid)

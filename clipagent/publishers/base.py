@@ -56,11 +56,12 @@ class Publisher(Protocol):
 
 def store_tokens(s: Session, acct: PlatformAccount, access: str, refresh: str | None,
                  scopes: list[str], expires_in: int | None = None) -> None:
-    sealed = crypto.encrypt_tokens(str(acct.id), access, refresh)
     cred = s.get(OAuthCredential, acct.id) or OAuthCredential(account_id=acct.id)
+    if refresh is None and cred.refresh_token_enc is not None:        # every save makes a new key: seal the kept one with it too
+        _, refresh = crypto.decrypt_tokens(str(acct.id), cred.access_token_enc, cred.refresh_token_enc, cred.data_key_enc, cred.key_id)
+    sealed = crypto.encrypt_tokens(str(acct.id), access, refresh)
     cred.access_token_enc = sealed["access_token_enc"]
-    if sealed["refresh_token_enc"] is not None or cred.refresh_token_enc is None:
-        cred.refresh_token_enc = sealed["refresh_token_enc"]
+    cred.refresh_token_enc = sealed["refresh_token_enc"]
     cred.data_key_enc = sealed["data_key_enc"]
     cred.key_id = sealed["key_id"]
     cred.scopes = scopes

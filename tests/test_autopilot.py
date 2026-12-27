@@ -265,3 +265,16 @@ def test_moved_copy_never_works_again(session, world):
     from clipagent.policy import is_halted, set_halt
     session.merge(SystemFlag(key="moved_to_server", value={"to": "x"})); set_halt(session, False); session.commit()
     assert is_halted(session) and posting.run_once(log=lambda *_: None) == 0
+
+
+def test_a_renewed_sign_in_keeps_its_lasting_part(session):
+    """Renewing the one-hour token must not lock the refresh token away: posting would stop for good after an hour."""
+    from clipagent import accounts
+    from clipagent.publishers.base import load_tokens
+    yt = accounts.add_account(session, "youtube", "renewed")
+    session.flush()
+    store_tokens(session, yt, "first", "1//lasting", ["s"], 3600)
+    for n in ("second", "third"):
+        store_tokens(session, yt, n, None, ["s"], 3600)
+        session.flush()
+        assert load_tokens(session, yt)[:2] == (n, "1//lasting")

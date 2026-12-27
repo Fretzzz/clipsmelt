@@ -217,7 +217,7 @@ def other_live(s: Session, post: Post) -> bool:
 
 def _publish_failed(s: Session, post: Post, clip: Clip, acct: PlatformAccount, e: Exception,
                     breaker: Breaker, now: datetime | None) -> None:
-    post.last_error = str(e)[:2000]
+    post.last_error = (str(e) or f"unexpected problem ({type(e).__name__})")[:2000]
     breaker.record(s, False, now)
     if clip.state == "PUBLISHING":
         transition(s, clip, "PUBLISH_FAILED", "worker:publish", error=str(e)[:300])
