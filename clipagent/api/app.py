@@ -7,6 +7,7 @@ same origin (CSRF guard).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import secrets
@@ -180,13 +181,31 @@ def overview():
         }
 
 
+@app.get("/api/state")
+def whole_state(request: Request, have: str = ""):
+    """Everything the dashboard shows, in one request. `have` is the version the page already has:
+    if nothing changed since, only that is said."""
+    data = {"overview": overview(), "clips": list_clips(), "campaigns": list_campaigns(), "accounts": list_accounts(),
+            "posts": list_posts(), "subs": list_submissions(), "incidents": list_incidents(), "events": recent_events(60),
+            "found": discover_list(), "ig": ig_accounts(), "line": posting_queue(), "yt": yt_accounts(request),
+            "auto": autopilot_status()}
+    v = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    return {"v": v} if v == have else {"v": v, **data}
+
+
 @app.get("/api/clips")
 def list_clips(state: str | None = None):
     with session_scope() as s:
         q = select(Clip).order_by(Clip.updated_at.desc())
         if state:
             q = q.where(Clip.state.in_(state.upper().split(",")))
-        return [_row_clip(s, c) for c in s.scalars(q.limit(300)).all()]
+        clips = s.scalars(q.limit(300)).all()
+        # load what each row needs in one go, not one lookup per clip (kept: the session forgets unused rows)
+        near = [s.scalars(select(m).where(m.id.in_({getattr(c, k) for c in clips}))).all()
+                for m, k in ((ClipCandidate, "candidate_id"), (Campaign, "campaign_id"))]
+        rows = [_row_clip(s, c) for c in clips]
+        del near
+        return [{k: v for k, v in r.items() if k not in ("transcript", "scores")} for r in rows]
 
 
 @app.get("/api/clips/{cid}")
@@ -309,8 +328,8 @@ def yt_callback(state: str = "", code: str = "", error: str = ""):
     except ValueError as e:
         msg = f"Not connected: {e}"
     return ("<!doctype html><meta charset=utf-8><meta name=color-scheme content=dark><title>YouTube</title>"
-            "<body style='font:16px system-ui;background:#0d0f13;color:#e8ebf1;display:grid;place-items:center;height:90vh'>"
-            f"<div><p>{escape(msg)}</p><a style='color:#7d9bff' href='/#accounts'>Back to ClipSmelt</a></div>")
+            "<body style='font:16px system-ui;background:#0c0a0b;color:#f6f1ee;display:grid;place-items:center;height:90vh'>"
+            f"<div><p>{escape(msg)}</p><a style='color:#ff8a4d' href='/#accounts'>Back to ClipSmelt</a></div>")
 
 
 @app.post("/api/clips/{cid}/reject")
@@ -463,7 +482,7 @@ def posting_queue():
     from .. import posting
     with session_scope() as s:
         beat = posting.last_beat(s)
-        return {"items": posting.view(s),
+        return {"items": posting.view(s), "peak": get_settings().peak_hours,
                 "running": bool(beat and datetime.now(timezone.utc) - beat < timedelta(minutes=15))}
 
 

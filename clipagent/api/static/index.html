@@ -2,264 +2,246 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0a0b">
 <title>ClipSmelt</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ffb14a'/%3E%3Cstop offset='1' stop-color='%23ff5a3c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M12 9.5v13l11-6.5z' fill='%23230a02'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg:#0d0f13; --panel:#151920; --panel2:#1b2029; --panel3:#222834; --line:#283040;
-    --ink:#e8ebf1; --ink2:#c3c9d4; --muted:#8a93a3; --faint:#5d6676;
-    --accent:#7d9bff; --accent-ink:#0d1330; --ok:#3ecf8e; --warn:#f5b14c; --bad:#ff6b6b;
-    --ok-bg:rgba(62,207,142,.12); --warn-bg:rgba(245,177,76,.12); --bad-bg:rgba(255,107,107,.12); --acc-bg:rgba(125,155,255,.13);
-    --r:12px;
+    --bg:#0c0a0b; --panel:#151213; --panel2:#1b1718; --panel3:#241f20; --line:rgba(255,236,226,.085); --line2:rgba(255,236,226,.17);
+    --ink:#f6f1ee; --ink2:#cfc6c1; --muted:#9c918c; --faint:#857a75;
+    --accent:#ff8a4d; --accent-ink:#260c02; --ok:#4bd693; --warn:#ffd062; --bad:#ff6b7a;
+    --hot:linear-gradient(135deg,#ffb14a,#ff6a3d); --ok-bg:rgba(75,214,147,.12); --warn-bg:rgba(255,208,98,.11); --bad-bg:rgba(255,107,122,.12); --acc-bg:rgba(255,138,77,.13);
+    --r:16px; --ease:cubic-bezier(.2,.8,.2,1); --side:232px;
   }
   * { box-sizing:border-box; }
-  html { background:var(--bg); }
-  body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  [hidden] { display:none !important; }
+  html { background:var(--bg); scrollbar-color:#3a3233 transparent; }
+  body { margin:0; font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif; color:var(--ink); min-height:100vh;
+         background:radial-gradient(900px 480px at 78% -180px,rgba(255,110,60,.13),transparent 70%),var(--bg); background-repeat:no-repeat; -webkit-font-smoothing:antialiased; }
+  h1,h2,h3,.num-big { font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; letter-spacing:-.015em; }
   a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-  button { font:inherit; color:var(--ink); background:var(--panel3); border:1px solid var(--line); border-radius:8px;
-           padding:7px 13px; cursor:pointer; transition:background .15s, border-color .15s; }
-  button:hover { border-color:#3a4458; background:#28303d; }
-  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
-  button.primary:hover { background:#93acff; }
-  button.ok { background:var(--ok); color:#06281a; border-color:var(--ok); font-weight:600; }
-  button.ok:hover { background:#5ddca2; }
-  button.danger { background:transparent; color:var(--bad); border-color:rgba(255,107,107,.45); }
-  button.danger:hover { background:var(--bad-bg); }
-  button.ghost { background:transparent; border-color:transparent; color:var(--muted); }
-  button.ghost:hover { color:var(--ink); background:var(--panel3); }
-  button:disabled { opacity:.45; cursor:default; }
-  input, textarea, select { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; width:100%; }
+  svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  button { font:inherit; font-weight:500; color:var(--ink); background:var(--panel3); border:1px solid var(--line); border-radius:10px; padding:8px 14px; cursor:pointer;
+           display:inline-flex; align-items:center; justify-content:center; gap:7px; transition:background .16s,border-color .16s,transform .16s var(--ease),opacity .16s,color .16s; }
+  button:hover { background:#2e2728; border-color:var(--line2); } button:active { transform:scale(.97); }
+  button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.primary { background:var(--hot); color:var(--accent-ink); border-color:transparent; font-weight:650; box-shadow:0 4px 18px -6px rgba(255,110,60,.55); }
+  button.primary:hover { filter:brightness(1.08); }
+  button.ok { background:var(--ok); color:#04281a; border-color:transparent; font-weight:650; } button.ok:hover { background:#6ce3a9; }
+  button.danger { background:transparent; color:var(--bad); border-color:rgba(255,107,122,.38); } button.danger:hover { background:var(--bad-bg); }
+  button.ghost { background:transparent; border-color:transparent; color:var(--muted); } button.ghost:hover { color:var(--ink); background:var(--panel3); }
+  button:disabled { opacity:.4; cursor:default; transform:none; filter:none; }
+  input,textarea,select { font:inherit; color:var(--ink); background:#0f0c0d; border:1px solid var(--line2); border-radius:10px; padding:9px 12px; width:100%; transition:border-color .16s; }
+  input:hover,textarea:hover,select:hover { border-color:rgba(255,236,226,.28); } ::placeholder { color:var(--faint); }
+  input[type=checkbox] { accent-color:var(--accent); }
   textarea { min-height:110px; resize:vertical; line-height:1.45; }
-  kbd { font:11px ui-monospace,monospace; padding:1px 5px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; color:var(--muted); }
+  kbd { font:11px ui-monospace,Consolas,monospace; padding:1px 6px; border:1px solid var(--line2); border-bottom-width:2px; border-radius:5px; color:var(--muted); }
 
-  /* header */
-  header { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:12px; padding:12px 24px;
-           background:rgba(13,15,19,.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
-  .brand { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.02em; }
-  .logo { width:26px; height:26px; border-radius:7px; background:linear-gradient(135deg,#7d9bff,#b28dff); display:grid; place-items:center; color:#0d1330; font-size:14px; }
-  .chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; background:var(--panel2); border:1px solid var(--line); color:var(--ink2); white-space:nowrap; }
-  .chip.test { background:var(--warn-bg); border-color:rgba(245,177,76,.35); color:var(--warn); }
-  .chip.live-on { color:var(--ok); }
-  .dot { width:8px; height:8px; border-radius:50%; background:var(--faint); }
-  .live-on .dot { background:var(--ok); box-shadow:0 0 0 3px rgba(62,207,142,.18); }
+  /* frame: sidebar + content */
+  .side { position:fixed; inset:0 auto 0 0; width:var(--side); padding:18px 12px; display:flex; flex-direction:column; gap:18px; border-right:1px solid var(--line); background:rgba(14,11,12,.72); z-index:12; }
+  .brand { display:flex; align-items:center; gap:11px; padding:2px 8px; font:700 17px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; letter-spacing:-.01em; }
+  .logo { width:32px; height:32px; border-radius:10px; background:var(--hot); display:grid; place-items:center; color:var(--accent-ink); box-shadow:0 6px 20px -6px rgba(255,100,50,.7); flex:none; }
+  .logo svg { width:15px; height:15px; fill:currentColor; margin-left:2px; }
+  nav.tabs { display:flex; flex-direction:column; gap:3px; }
+  nav.tabs button { justify-content:flex-start; gap:12px; background:none; border:1px solid transparent; padding:9px 11px; color:var(--muted); font-weight:500; position:relative; }
+  nav.tabs button:hover { color:var(--ink); background:rgba(255,236,226,.045); }
+  nav.tabs button[aria-selected="true"] { color:var(--ink); background:var(--acc-bg); border-color:rgba(255,138,77,.2); }
+  nav.tabs button[aria-selected="true"] svg { color:var(--accent); }
+  .badge { min-width:21px; padding:0 6px; margin-left:auto; border-radius:999px; font-size:11px; line-height:19px; text-align:center; background:var(--panel3); color:var(--ink2); font-variant-numeric:tabular-nums; }
+  .badge.hot { background:var(--hot); color:var(--accent-ink); font-weight:700; } .badge.zero { visibility:hidden; }
+  .side .foot { margin-top:auto; padding:0 8px; color:var(--faint); font-size:12px; line-height:1.45; }
+  main { margin-left:var(--side); padding:0 30px 80px; }
+  .in { max-width:1240px; margin:0 auto; }
+  header { position:sticky; top:0; z-index:10; margin:0 -30px 20px; padding:14px 30px; background:rgba(12,10,11,.88); border-bottom:1px solid var(--line); }
+  header .in { display:flex; align-items:center; gap:10px; }
+  header h1 { margin:0; font-size:21px; font-weight:650; }
+  header .logo { display:none; }
+  .chip { display:inline-flex; align-items:center; gap:7px; padding:4px 11px; border-radius:999px; font-size:12px; background:var(--panel2); border:1px solid var(--line); color:var(--ink2); white-space:nowrap; }
+  .chip.test { background:var(--warn-bg); border-color:rgba(255,208,98,.24); color:var(--warn); } .chip.live-on { color:var(--ok); }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--faint); flex:none; } .live-on .dot { background:var(--ok); animation:pulse 2.4s infinite; }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(75,214,147,.45); } 70%,100% { box-shadow:0 0 0 7px rgba(75,214,147,0); } }
   .spacer { flex:1; }
+  .halted { display:none; margin-bottom:16px; padding:12px 16px; border-radius:var(--r); background:var(--bad-bg); border:1px solid rgba(255,107,122,.35); color:#ffc2c8; }
+  .panel { display:none; } .panel.on { display:block; animation:rise .26s var(--ease); }
+  @keyframes rise { from { opacity:0; transform:translateY(7px); } }
+  .sub { color:var(--muted); margin:0 0 18px; max-width:76ch; }
 
-  main { max-width:1280px; margin:0 auto; padding:22px 24px 80px; }
-  .halted { display:none; margin-bottom:16px; padding:12px 16px; border-radius:var(--r); background:var(--bad-bg); border:1px solid rgba(255,107,107,.4); color:#ffb3b3; }
+  /* home */
+  .next { display:flex; align-items:center; gap:20px; padding:24px 26px; border-radius:22px; margin-bottom:16px; position:relative; overflow:hidden;
+          background:linear-gradient(120deg,rgba(255,150,70,.22),rgba(255,80,60,.07) 55%,rgba(255,236,226,.03)); border:1px solid rgba(255,146,86,.28); }
+  .next .icon { width:54px; height:54px; border-radius:16px; display:grid; place-items:center; background:var(--hot); color:var(--accent-ink); flex:none; } .next .icon svg { width:25px; height:25px; }
+  .next h2 { margin:0; font-size:22px; font-weight:650; line-height:1.25; } .next p { margin:4px 0 0; color:var(--ink2); }
+  .next.calm { background:var(--panel); border-color:var(--line); } .next.calm .icon { background:var(--acc-bg); color:var(--accent); }
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  .stat { flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:0; text-align:left; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; font-weight:400; }
+  .stat:hover { background:var(--panel2); transform:translateY(-2px); }
+  .stat span { color:var(--muted); font-size:13px; display:flex; align-items:center; gap:8px; } .stat span svg { width:15px; height:15px; }
+  .stat b { display:block; font:650 30px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.02em; margin:7px 0 2px; }
+  .stat small { display:block; color:var(--faint); font-size:12px; }
+  .two { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:16px; align-items:start; } .two > div { display:grid; gap:16px; }
 
-  /* next step */
-  .next { display:flex; align-items:center; gap:18px; padding:20px 22px; border-radius:16px; margin-bottom:18px;
-          background:linear-gradient(135deg, rgba(125,155,255,.16), rgba(178,141,255,.08)); border:1px solid rgba(125,155,255,.3); }
-  .next .icon { font-size:28px; width:52px; height:52px; border-radius:14px; display:grid; place-items:center; background:rgba(125,155,255,.18); flex:none; }
-  .next h2 { margin:0; font-size:19px; }
-  .next p { margin:3px 0 0; color:var(--ink2); }
-  .next.calm { background:var(--panel); border-color:var(--line); }
-  .next.calm .icon { background:var(--panel3); }
-
-  /* stats */
-  .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:22px; }
-  .stat { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; }
-  .stat b { display:block; font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
-  .stat span { color:var(--muted); font-size:13px; }
-  .stat small { display:block; color:var(--faint); font-size:12px; margin-top:2px; }
-
-  /* tabs */
-  nav.tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; overflow-x:auto; scrollbar-width:none; }
-  nav.tabs::-webkit-scrollbar { display:none; }
-  nav.tabs button { background:none; border:none; border-bottom:2px solid transparent; border-radius:0; padding:10px 14px; color:var(--muted); white-space:nowrap; }
-  nav.tabs button:hover { color:var(--ink); background:none; }
-  nav.tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--accent); }
-  .badge { display:inline-block; min-width:20px; padding:0 6px; margin-left:6px; border-radius:999px; font-size:11px; line-height:18px; text-align:center; background:var(--panel3); color:var(--ink2); }
-  .badge.hot { background:var(--accent); color:var(--accent-ink); font-weight:700; }
-  .panel { display:none; } .panel.on { display:block; }
-  .sub { color:var(--muted); margin:-6px 0 16px; }
+  /* cards, lists, tables */
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:18px; }
+  .card h3 { margin:0 0 2px; font-size:16px; font-weight:650; }
+  .cardhead { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px; } .cardhead .fine { text-align:right; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .fine { font-size:12.5px; color:var(--muted); } .note { font-size:12.5px; color:var(--warn); }
+  h4 { margin:26px 0 10px; font-size:13px; font-weight:600; color:var(--muted); }
+  h4:first-child { margin-top:0; }
+  .item { display:flex; align-items:center; gap:14px; padding:10px; border-radius:14px; transition:background .16s; }
+  .item:hover { background:rgba(255,236,226,.035); }
+  .item + .item { margin-top:2px; }
+  .item .thumb { width:46px; border-radius:9px; flex:none; cursor:pointer; }
+  .item .txt { flex:1; min-width:0; } .item .t { font-weight:550; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.35; }
+  .item .at { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } .item .at b { display:block; font-weight:600; }
+  .item .plat { display:inline-flex; align-items:center; gap:5px; vertical-align:bottom; } .plat svg { width:14px; height:14px; }
+  .plat.youtube svg { color:#ff5a55; } .plat.instagram svg { color:#e879b9; }
+  .list { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:6px; margin-bottom:14px; }
+  .list .item .thumb { width:56px; }
+  .prog { height:4px; border-radius:4px; background:var(--panel3); overflow:hidden; margin-top:8px; max-width:340px; } .prog i { display:block; height:100%; border-radius:4px; background:var(--hot); transition:width 1s linear; }
+  .manual { margin:0 10px 8px 80px; } .manual .row { margin-top:8px; }
+  .empty { text-align:center; padding:52px 20px; color:var(--ink2); background:var(--panel); border:1px dashed var(--line2); border-radius:var(--r); } .empty .e { color:var(--accent); margin-bottom:8px; } .empty .e svg { width:30px; height:30px; }
+  .empty.small { padding:22px 14px; border:none; background:none; color:var(--muted); }
+  .kv { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0; } .kv div { background:var(--panel2); border-radius:11px; padding:9px 11px; }
+  .kv .health,.kv .health i { padding:0; } .kv b { display:block; font-size:15px; font-weight:650; font-variant-numeric:tabular-nums; } .kv span { font-size:11.5px; color:var(--muted); }
+  .state { display:inline-block; font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:999px; background:var(--panel3); color:var(--ink2); white-space:nowrap; }
+  .state.ok { background:var(--ok-bg); color:var(--ok); } .state.warn { background:var(--warn-bg); color:var(--warn); } .state.bad { background:var(--bad-bg); color:var(--bad); } .state.acc { background:var(--acc-bg); color:var(--accent); }
+  .health { height:5px; border-radius:3px; background:var(--panel3) !important; overflow:hidden; margin-top:6px; } .health i { display:block; height:100%; border-radius:3px; }
+  .tasks { margin:10px 0 0; padding:0; list-style:none; display:grid; gap:5px; } .tasks li { display:flex; gap:9px; align-items:flex-start; font-size:13px; color:var(--ink2); }
+  .tasks li.done { color:var(--faint); text-decoration:line-through; } .tasks input { width:auto; margin-top:3px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:8px; width:fit-content; border-radius:6px; } details summary:hover { color:var(--ink); }
+  .tablewrap { overflow-x:auto; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th,td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; } tr:last-child td { border-bottom:none; } td.num,th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td a[data-open] { color:var(--ink); font-weight:550; } #postsTable td::first-letter { text-transform:uppercase; }
+  tbody tr:hover td { background:rgba(255,236,226,.02); }
 
   /* clip grid */
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px; }
-  .clip { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; cursor:pointer; transition:transform .12s, border-color .12s; }
-  .clip:hover { transform:translateY(-2px); border-color:#3a4458; }
-  .thumb { position:relative; aspect-ratio:9/16; background:#000 center/cover no-repeat; }
-  .thumb .dur { position:absolute; right:8px; bottom:8px; font-size:12px; padding:2px 7px; border-radius:6px; background:rgba(0,0,0,.7); }
-  .thumb .score { position:absolute; left:8px; top:8px; font-size:11px; padding:2px 7px; border-radius:6px; background:rgba(0,0,0,.7); }
-  .thumb .play { position:absolute; inset:0; display:grid; place-items:center; opacity:0; transition:opacity .15s; font-size:38px; text-shadow:0 2px 12px #000; }
-  .clip:hover .play { opacity:1; }
-  .clip .meta { padding:10px 12px 12px; }
-  .clip .t { font-size:13px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .clip .c { color:var(--muted); font-size:12px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-
-  .empty { text-align:center; padding:48px 20px; color:var(--muted); background:var(--panel); border:1px dashed var(--line); border-radius:var(--r); }
-  .empty .e { font-size:30px; margin-bottom:6px; }
-
-  /* ready to post */
-  .ready { display:grid; grid-template-columns:120px 1fr; gap:16px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px; margin-bottom:12px; }
-  .ready .thumb { border-radius:8px; }
-  .ready .steps { display:grid; gap:10px; }
-  .step { display:flex; gap:10px; align-items:flex-start; }
-  .step .n { flex:none; width:22px; height:22px; border-radius:50%; background:var(--panel3); color:var(--ink2); font-size:12px; display:grid; place-items:center; margin-top:4px; }
-  .step .body { flex:1; min-width:0; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .note { font-size:12px; color:var(--warn); }
-  .findbar { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; } .findbar input { flex:1; min-width:260px; }
-  .fit { flex:none; width:54px; height:54px; border-radius:12px; display:grid; place-items:center; align-content:center; background:var(--panel3); }
-  .fit b { font-size:20px; line-height:1; } .fit span { font-size:10px; color:var(--muted); }
-  .fit.ok { background:var(--ok-bg); color:var(--ok); } .fit.warn { background:var(--warn-bg); color:var(--warn); } .fit.bad { background:var(--bad-bg); color:var(--bad); }
-  ul.why { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:3px; font-size:12.5px; }
-  ul.why .yes { color:var(--ink2); } ul.why .yes::first-letter { color:var(--ok); } ul.why .meh { color:var(--warn); } ul.why .no { color:var(--bad); }
-  .ready.finishing { border-color:rgba(125,155,255,.35); background:linear-gradient(90deg,var(--acc-bg),var(--panel) 60%); }
-  .spinner { width:16px; height:16px; border-radius:50%; border:2px solid var(--line); border-top-color:var(--accent); animation:spin .8s linear infinite; flex:none; }
-  @keyframes spin { to { transform:rotate(360deg); } }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:16px; }
+  .thumb { position:relative; aspect-ratio:9/16; background:var(--panel3); overflow:hidden; }
+  .thumb img,.thumb video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .thumb img { animation:fade .35s; }
+  @keyframes fade { from { opacity:0; } }
+  .clip { border-radius:18px; overflow:hidden; cursor:pointer; border:1px solid var(--line); transition:transform .28s var(--ease),border-color .2s,box-shadow .28s; background:var(--panel); }
+  .clip:hover { transform:translateY(-4px); border-color:rgba(255,146,86,.5); box-shadow:0 18px 40px -18px rgba(255,90,40,.45); }
+  .clip .shade { position:absolute; inset:auto 0 0; padding:56px 13px 13px; background:linear-gradient(transparent,rgba(0,0,0,.86) 62%); }
+  .clip .t { font-size:13.5px; font-weight:600; line-height:1.35; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; } .clip .c { color:rgba(255,255,255,.72); font-size:12px; margin-top:4px; }
+  .tag { position:absolute; top:10px; font-size:11.5px; font-weight:600; padding:3px 8px; border-radius:8px; background:rgba(0,0,0,.66); font-variant-numeric:tabular-nums; } .tag.l { left:10px; } .tag.r { right:10px; }
 
   /* pipeline */
-  .flow { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px; margin-bottom:20px; }
-  .stage { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:12px; position:relative; }
-  .stage b { font-size:24px; display:block; font-variant-numeric:tabular-nums; }
-  .stage span { font-size:13px; font-weight:600; }
-  .stage small { display:block; color:var(--muted); font-size:12px; line-height:1.35; margin-top:4px; }
-  .stage.active { border-color:rgba(125,155,255,.5); background:linear-gradient(180deg,var(--acc-bg),var(--panel)); }
-
-  /* cards & tables */
-  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:16px; }
-  .card h3 { margin:0 0 2px; font-size:15px; }
-  .kv { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
-  .kv div { background:var(--panel2); border-radius:8px; padding:8px 10px; }
-  .kv b { display:block; font-size:15px; font-variant-numeric:tabular-nums; } .kv span { font-size:11px; color:var(--muted); }
-  .state { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--panel3); color:var(--ink2); }
-  .state.ok { background:var(--ok-bg); color:var(--ok); } .state.warn { background:var(--warn-bg); color:var(--warn); }
-  .state.bad { background:var(--bad-bg); color:var(--bad); } .state.acc { background:var(--acc-bg); color:var(--accent); }
-  .health { height:6px; border-radius:3px; background:var(--panel3); overflow:hidden; margin-top:6px; }
-  .health i { display:block; height:100%; border-radius:3px; }
-  .tasks { margin:10px 0 0; padding:0; list-style:none; display:grid; gap:4px; }
-  .tasks li { display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--ink2); }
-  .tasks li.done { color:var(--faint); text-decoration:line-through; }
-  .tasks input { width:auto; margin-top:3px; accent-color:var(--accent); }
-  details summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:8px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
-  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:500; font-size:12px; background:var(--panel2); }
-  tr:last-child td { border-bottom:none; }
-  td.num { text-align:right; font-variant-numeric:tabular-nums; }
-  h4 { margin:22px 0 10px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .flow { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px; margin-bottom:24px; }
+  .stage { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px; } .stage b { font-size:26px; font-weight:650; display:block; font-variant-numeric:tabular-nums; line-height:1.2; }
+  .stage span { font-size:13px; font-weight:600; } .stage small { display:block; color:var(--muted); font-size:12px; line-height:1.35; margin-top:4px; }
+  .stage.zero b { color:var(--faint); } .stage.active { border-color:rgba(255,146,86,.45); background:linear-gradient(180deg,var(--acc-bg),var(--panel)); }
+  .findbar { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; } .findbar input { flex:1; min-width:260px; }
+  .fit { flex:none; width:54px; height:54px; border-radius:14px; display:grid; place-items:center; align-content:center; background:var(--panel3); } .fit b { font-size:20px; line-height:1; } .fit span { font-size:10.5px; }
+  .fit.ok { background:var(--ok-bg); color:var(--ok); } .fit.warn { background:var(--warn-bg); color:var(--warn); } .fit.bad { background:var(--bad-bg); color:var(--bad); }
+  ul.why { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:3px; font-size:12.5px; } ul.why .yes { color:var(--ink2); } ul.why .yes::first-letter { color:var(--ok); } ul.why .meh { color:var(--warn); } ul.why .no { color:var(--bad); }
+  .spinner { width:15px; height:15px; border-radius:50%; border:2px solid var(--line2); border-top-color:var(--accent); animation:spin .8s linear infinite; flex:none; } @keyframes spin { to { transform:rotate(360deg); } }
 
   /* activity */
-  .feed { list-style:none; margin:0; padding:0; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
-  .feed li { display:flex; gap:12px; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13px; }
-  .feed li:last-child { border-bottom:none; }
-  .feed .ic { flex:none; width:24px; text-align:center; }
-  .feed .when { color:var(--faint); font-size:12px; white-space:nowrap; margin-left:auto; }
-  .feed .why { color:var(--muted); }
-  .feed li.fresh { animation:fresh 2s ease-out; }
-  @keyframes fresh { from { background:var(--acc-bg); } to { background:transparent; } }
+  .feed { list-style:none; margin:0; padding:6px 0; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
+  .feed li { display:flex; gap:12px; padding:9px 18px; font-size:13px; } .feed .ic { flex:none; width:24px; text-align:center; } .feed .when { color:var(--faint); font-size:12px; white-space:nowrap; margin-left:auto; } .feed .why { color:var(--muted); }
 
-  /* review dialog */
-  dialog { border:1px solid var(--line); border-radius:16px; padding:0; background:var(--panel); color:var(--ink); width:min(1040px,96vw); max-height:94vh; }
-  dialog::backdrop { background:rgba(4,6,10,.72); backdrop-filter:blur(3px); }
-  .review { display:grid; grid-template-columns:minmax(260px,380px) 1fr; }
-  .review .player { background:#000; display:grid; place-items:center; padding:14px; }
-  .review video { width:100%; max-height:86vh; aspect-ratio:9/16; border-radius:10px; background:#000; }
-  .review .side { padding:20px 22px; overflow:auto; max-height:94vh; display:flex; flex-direction:column; gap:14px; }
-  .review h2 { margin:0; font-size:18px; line-height:1.3; }
-  .checks { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .check { font-size:12.5px; padding:7px 10px; border-radius:8px; background:var(--panel2); }
-  .check.pass::before { content:"✓ "; color:var(--ok); font-weight:700; }
-  .check.fail { background:var(--bad-bg); color:#ffc2c2; } .check.fail::before { content:"✗ "; font-weight:700; }
-  .label { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; margin-bottom:4px; }
-  .reasons { display:flex; flex-wrap:wrap; gap:6px; }
-  .reasons button { font-size:12px; padding:5px 10px; border-radius:999px; }
-  .reasons button[aria-pressed="true"] { border-color:var(--bad); color:var(--bad); background:var(--bad-bg); }
-  .bar-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; position:sticky; bottom:0; z-index:2;
-                 background:var(--panel); padding:12px 0; margin:0 0 -6px; border-top:1px solid var(--line); }
-  .bar-actions .spacer { flex:1; }
-  .fine { font-size:12px; color:var(--faint); }
-  pre { white-space:pre-wrap; font:12px/1.5 ui-monospace,monospace; color:var(--ink2); background:var(--bg); border:1px solid var(--line); padding:10px; border-radius:8px; max-height:200px; overflow:auto; }
-  .form { padding:20px 22px; display:grid; gap:12px; width:min(460px,92vw); }
-  .form h3 { margin:0; }
+  /* dialogs */
+  dialog { border:1px solid var(--line2); border-radius:22px; padding:0; background:var(--panel); color:var(--ink); width:min(1040px,96vw); max-height:94vh; box-shadow:0 40px 120px -20px #000; }
+  dialog[open] { animation:pop .24s var(--ease); } dialog::backdrop { background:rgba(6,4,5,.8); animation:fade .2s; } @keyframes pop { from { opacity:0; transform:translateY(12px) scale(.985); } }
+  .review { display:grid; grid-template-columns:minmax(260px,380px) 1fr; } .review .player { background:#000; display:grid; place-items:center; padding:14px; }
+  .review video { width:100%; max-height:86vh; aspect-ratio:9/16; border-radius:14px; background:#000; }
+  .review .side2 { padding:22px 24px; overflow:auto; max-height:94vh; display:flex; flex-direction:column; gap:16px; } .review h2 { margin:0 0 4px; font-size:20px; line-height:1.28; font-weight:650; }
+  .checks { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .check { font-size:12.5px; padding:7px 11px; border-radius:9px; background:var(--panel2); } .check.pass::before { content:"✓ "; color:var(--ok); font-weight:700; }
+  .check.fail { background:var(--bad-bg); color:#ffc7cd; } .check.fail::before { content:"✗ "; font-weight:700; }
+  .label { font-size:12.5px; color:var(--muted); display:flex; justify-content:space-between; margin-bottom:5px; }
+  .reasons { display:flex; flex-wrap:wrap; gap:6px; } .reasons button { font-size:12.5px; padding:5px 12px; border-radius:999px; } .reasons button[aria-pressed="true"] { border-color:var(--bad); color:var(--bad); background:var(--bad-bg); }
+  .bar-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; position:sticky; bottom:-22px; z-index:2; background:var(--panel); padding:14px 0; border-top:1px solid var(--line); } .bar-actions button { padding:10px 18px; }
+  pre { white-space:pre-wrap; font:12px/1.5 ui-monospace,Consolas,monospace; color:var(--ink2); background:#0f0c0d; border:1px solid var(--line); padding:12px; border-radius:10px; max-height:200px; overflow:auto; }
+  .form { padding:24px; display:grid; gap:14px; width:min(480px,92vw); } .form h3 { margin:0; font-size:18px; } #postDlg { max-width:560px; } #postDlg .form { width:100%; } #formDlg { width:fit-content; }
+  #toast { position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px); opacity:0; pointer-events:none; transition:opacity .22s,transform .28s var(--ease); z-index:50; background:#2b2425; border:1px solid var(--line2); padding:11px 18px; border-radius:12px; box-shadow:0 14px 40px rgba(0,0,0,.55); max-width:92vw; }
+  #toast.on { opacity:1; transform:translate(-50%,0); }
+  .skel { border-radius:var(--r); background:linear-gradient(100deg,var(--panel) 30%,var(--panel3) 50%,var(--panel) 70%) 0 0/300% 100%; animation:shine 1.3s linear infinite; } @keyframes shine { from { background-position:100% 0; } to { background-position:0 0; } }
 
-  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); opacity:0; transition:all .2s; z-index:50;
-           background:var(--panel3); border:1px solid var(--line); color:var(--ink); padding:10px 16px; border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
-  #toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
-
-  @media (max-width:980px) {
-    .stats { grid-template-columns:1fr 1fr; } .flow { grid-template-columns:repeat(2,1fr); }
-    .review { grid-template-columns:1fr; } .review video { max-height:52vh; width:auto; max-width:100%; }
-    .review .side { max-height:none; overflow:visible; } dialog { overflow:auto; }
-    .checks { grid-template-columns:1fr; } header { padding:10px 14px; gap:8px; } main { padding:16px 14px 60px; }
-    .long { display:none; } #livetxt { display:none; } .brand span.name { display:none; }
+  @media (max-width:1120px) {
+    :root { --side:84px; } .side { padding:16px 8px; } .brand { justify-content:center; padding:0; } .brand .name,.side .foot { display:none; }
+    nav.tabs button { flex-direction:column; gap:4px; padding:9px 2px; font-size:11px; line-height:1.2; justify-content:center; } nav.tabs svg { width:20px; height:20px; }
+    nav.tabs .badge { position:absolute; top:3px; right:9px; margin:0; min-width:17px; padding:0 4px; font-size:10px; line-height:16px; } .badge:not(.hot) { opacity:.9; }
+    main { padding:0 22px 60px; } header { margin:0 -22px 18px; padding:12px 22px; } .long { display:none; }
+    .flow { grid-template-columns:repeat(4,minmax(0,1fr)); }
   }
+  @media (max-width:860px) { .stats { gap:8px; } .stat { padding:12px 13px; } .stat b { font-size:24px; margin:4px 0 1px; } .stat small { font-size:11.5px; line-height:1.3; } .two { grid-template-columns:minmax(0,1fr); } .review { grid-template-columns:1fr; } .review video { max-height:52vh; width:auto; max-width:100%; } .review .side2 { max-height:none; overflow:visible; } dialog { overflow:auto; } .bar-actions { bottom:0; } }
+  @media (max-width:680px) {
+    :root { --side:0px; } .side { inset:auto 0 0 0; width:auto; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); border-right:0; border-top:1px solid var(--line); background:rgba(14,11,12,.96); } .side .brand { display:none; }
+    nav.tabs { flex-direction:row; overflow-x:auto; scrollbar-width:none; } nav.tabs button { flex:1 0 66px; min-height:50px; }
+    main { padding:0 14px 110px; } header { margin:0 -14px 14px; padding:10px 14px; } header .logo { display:grid; width:28px; height:28px; } header h1 { font-size:18px; } #mode,#livetxt { display:none; } #toast { bottom:92px; }
+    .next { flex-wrap:wrap; padding:18px; gap:14px; } .next .icon { width:44px; height:44px; } .next h2 { font-size:19px; } .next > button { width:100%; } .stats { grid-template-columns:1fr 1fr; } .grid { grid-template-columns:1fr 1fr; gap:10px; } .flow { grid-template-columns:1fr 1fr; } .checks { grid-template-columns:1fr; }
+    .item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 12px; align-items:center; } .item .thumb { grid-row:1/4; align-self:start; } .item .txt,.item > .row { grid-column:2/4; } .item .at { grid-column:2; text-align:left; display:flex; gap:7px; align-items:baseline; } .item .at + .row { grid-column:3; } .item > .spinner { display:none; } .manual { margin-left:10px; } button { min-height:40px; } .cards { grid-template-columns:minmax(0,1fr); }
+  }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><div class="logo">▶</div>ClipSmelt</div>
-  <span class="chip" id="mode" title="">–</span>
-  <span class="chip test" id="testmode" hidden title="Dry-run: nothing is actually published to any platform.">🧪 Test mode<span class="long">: nothing gets posted</span></span>
-  <span class="spacer"></span>
-  <span class="chip" id="live"><span class="dot"></span><span id="livetxt">Connecting…</span></span>
-  <button class="danger" id="kill" title="Stops all posting right away; the queue waits until you resume">⏸ Pause<span class="long"> everything</span></button>
-</header>
-
-<main>
-  <div class="halted" id="halted">⏸ <b>Everything is paused.</b> Nothing will render, post or submit until you press <b>Resume</b>.</div>
-  <div class="next" id="next"></div>
-  <div class="stats" id="stats"></div>
-  <div class="card" id="auto" style="margin-bottom:18px"></div>
-
-  <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-tab="review" aria-selected="true">Review clips<span class="badge" id="b-review">0</span></button>
-    <button role="tab" data-tab="ready">Ready to post<span class="badge" id="b-ready">0</span></button>
-    <button role="tab" data-tab="pipeline">Pipeline</button>
-    <button role="tab" data-tab="find">Find campaigns<span class="badge" id="b-find">0</span></button>
-    <button role="tab" data-tab="campaigns">Campaigns<span class="badge" id="b-campaigns">0</span></button>
-    <button role="tab" data-tab="accounts">Accounts<span class="badge" id="b-accounts">0</span></button>
-    <button role="tab" data-tab="payouts">Posts &amp; payouts<span class="badge" id="b-payouts">0</span></button>
-    <button role="tab" data-tab="activity">Activity</button>
+<aside class="side">
+  <div class="brand"><div class="logo"><svg viewBox="0 0 16 16"><path d="M3 1.5v13L14 8z"/></svg></div><span class="name">ClipSmelt</span></div>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs">
+    <button role="tab" data-tab="home" data-ic="home" aria-selected="true">Home</button>
+    <button role="tab" data-tab="review" data-ic="play">Review<span class="badge zero" id="b-review">0</span></button>
+    <button role="tab" data-tab="ready" data-ic="send">Posting<span class="badge zero" id="b-ready">0</span></button>
+    <button role="tab" data-tab="pipeline" data-ic="layers">Pipeline</button>
+    <button role="tab" data-tab="payouts" data-ic="coin">Payouts<span class="badge zero" id="b-payouts">0</span></button>
+    <button role="tab" data-tab="campaigns" data-ic="flag">Campaigns<span class="badge zero" id="b-campaigns">0</span></button>
+    <button role="tab" data-tab="find" data-ic="search">Discover<span class="badge zero" id="b-find">0</span></button>
+    <button role="tab" data-tab="accounts" data-ic="user">Accounts<span class="badge zero" id="b-accounts">0</span></button>
+    <button role="tab" data-tab="activity" data-ic="pulse">Activity</button>
   </nav>
+  <div class="foot">Press <kbd>1</kbd> to <kbd>9</kbd> to switch pages</div>
+</aside>
 
-  <section class="panel on" id="p-review">
-    <div class="row" id="reviewBar" style="justify-content:space-between;margin-bottom:10px" hidden><span class="fine" id="reviewCount"></span>
-      <button class="ok" id="approveAll">✓ Approve all clips</button></div>
-    <p class="sub">Watch each clip, tweak the caption if you like, then approve or reject. Shortcuts in the player: <kbd>A</kbd> approve · <kbd>R</kbd> reject · <kbd>←</kbd><kbd>→</kbd> previous/next · <kbd>Esc</kbd> close.</p>
+<main><div class="in">
+  <header><div class="in">
+    <div class="logo"><svg viewBox="0 0 16 16"><path d="M3 1.5v13L14 8z"/></svg></div>
+    <h1 id="title">Home</h1><span class="spacer"></span>
+    <span class="chip" id="mode" title="">–</span>
+    <span class="chip test" id="testmode" hidden title="Dry-run: nothing is actually published to any platform."><span>Test mode<span class="long">: nothing gets posted</span></span></span>
+    <span class="chip" id="live" title="Updates by itself"><span class="dot"></span><span id="livetxt">Connecting…</span></span>
+    <button class="danger" id="kill" title="Stops all posting right away; the queue waits until you resume">Pause<span class="long"> everything</span></button>
+  </div></header>
+  <div class="halted" id="halted"><b>Everything is paused.</b> Nothing will render, post or submit until you press <b>Resume</b>.</div>
+
+  <section class="panel on" id="p-home">
+    <div class="next calm" id="next"><div class="skel" style="height:54px;flex:1"></div></div>
+    <div class="stats" id="stats"><div class="skel" style="height:116px"></div><div class="skel" style="height:116px"></div><div class="skel" style="height:116px"></div><div class="skel" style="height:116px"></div></div>
+    <div class="two"><div><div class="card" id="upNext"><div class="skel" style="height:260px"></div></div></div>
+      <div><div class="card" id="auto"><div class="skel" style="height:80px"></div></div><div class="card" id="editing" hidden></div></div></div>
+  </section>
+
+  <section class="panel" id="p-review">
+    <div class="row" id="reviewBar" style="justify-content:space-between;margin-bottom:16px" hidden>
+      <span class="fine"><b id="reviewCount" style="color:var(--ink)"></b> · In the player: <kbd>A</kbd> approve <kbd>R</kbd> reject <kbd>←</kbd> <kbd>→</kbd> move <kbd>Space</kbd> play</span>
+      <button id="approveAll">Approve all</button></div>
     <div id="reviewGrid"></div>
   </section>
-
-  <section class="panel" id="p-ready">
-    <p class="sub">Approved clips. Queue them and they post by themselves, up to the daily limit and with a gap between posts.</p>
-    <div id="readyList"></div>
-  </section>
-
+  <section class="panel" id="p-ready"><div id="readyList"></div></section>
   <section class="panel" id="p-pipeline">
-    <p class="sub">Where every clip is right now. The agent moves clips forward on its own; the highlighted stages are waiting on you.</p>
-    <div class="flow" id="flow"></div>
-    <div id="pipeLists"></div>
+    <p class="sub">Where every clip is right now. Highlighted stages are waiting on you.</p>
+    <div class="flow" id="flow"></div><div id="pipeLists"></div>
   </section>
-
   <section class="panel" id="p-find">
-    <p class="sub">Campaigns I think could work for you, best fit first. Say <b>Go with it</b> and I'll set it up after you join it in Content Rewards, or <b>Not this one</b> and it won't come back.</p>
+    <p class="sub">Campaigns that could work for you, best fit first. Say <b>Go with it</b> and it gets set up after you join it in Content Rewards.</p>
     <div class="findbar">
-      <input id="findUrl" placeholder="Paste a campaign link from Content Rewards (https://…)">
-      <button id="findAdd">Add link</button>
-      <button class="ghost" id="findRefresh" title="Checks any automatic campaign source that is set up">↻ Look for new ones</button>
-    </div>
-    <div id="findList"></div>
+      <input id="findUrl" aria-label="Campaign link" placeholder="Paste a campaign link from Content Rewards (https://…)">
+      <button id="findAdd">Add link</button><button class="ghost" id="findRefresh" title="Checks any automatic campaign source that is set up">Look for new ones</button>
+    </div><div id="findList"></div>
   </section>
-
   <section class="panel" id="p-campaigns"><div class="cards" id="campaignCards"></div></section>
-  <section class="panel" id="p-accounts"><div id="igConnect" style="margin-bottom:16px"></div><div id="ytConnect" style="margin-bottom:16px"></div><div class="cards" id="accountCards"></div></section>
-
-  <section class="panel" id="p-payouts">
-    <h4 style="margin-top:0">Submissions</h4><div id="subsTable"></div>
-    <h4>Posts</h4><div id="postsTable"></div>
-    <h4>Problems</h4><div id="incTable"></div>
-  </section>
-
+  <section class="panel" id="p-accounts"><div class="cards" id="accountCards" style="margin-bottom:14px"></div><div class="cards"><div id="igConnect"></div><div id="ytConnect"></div></div></section>
+  <section class="panel" id="p-payouts"><h4>Submissions</h4><div id="subsTable"></div><h4>Posts</h4><div id="postsTable"></div><h4>Problems</h4><div id="incTable"></div></section>
   <section class="panel" id="p-activity"><ul class="feed" id="feed"></ul></section>
-</main>
+</div></main>
 
-<dialog id="dlg"></dialog>
+<dialog id="dlg" aria-label="Review clip"></dialog>
 <dialog id="formDlg"></dialog>
-<dialog id="postDlg" style="max-width:560px;width:100%"></dialog>
+<dialog id="postDlg"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -313,29 +295,73 @@ const STAGES = [
 ];
 const pill = ([txt, cls]) => `<span class="state ${cls || ""}">${esc(txt)}</span>`;
 
-/* ---------- state ---------- */
-let S = { overview:null, clips:[], campaigns:[], accounts:[], posts:[], subs:[], incidents:[], events:[], found:[], ig:{accounts:[]}, line:{items:[], running:true}, yt:{accounts:[]}, auto:null };
-let queue = [];   // review order (ids)
+/* ---------- icons ---------- */
+const IC = {
+  home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', play:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10.2 9v6l5-3z" fill="currentColor"/>',
+  send:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', layers:'<path d="M12 4l8 4.5-8 4.5-8-4.5zM4 13l8 4.5 8-4.5"/>',
+  coin:'<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.5-1.3-2.8-1.3-1.6 0-2.7.8-2.7 2 0 2.8 5.6 1.4 5.6 4.2 0 1.200-1.200 2-2.900 2-1.400 0-2.500-.5-3-1.500M12 6.300v11.400"/>',
+  flag:'<path d="M5 21V4M5 5c5-3 8 3 14 0v9c-6 3-9-3-14 0"/>', search:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.8-3.800 3.700-6 7.500-6s6.700 2.200 7.500 6"/>',
+  pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>', pause:'<path d="M9 6v12M15 6v12"/>', resume:'<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>', check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  left:'<path d="M14.500 6l-6 6 6 6"/>', right:'<path d="M9.500 6l6 6-6 6"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  down:'<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>', up:'<path d="M12 20V8M7.500 12.500L12 8l4.500 4.500M5 4h14"/>', clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', spark:'<path d="M12 3l2 6.500L20.500 12 14 14.500 12 21l-2-6.500L3.500 12 10 9.500z"/>',
+  alert:'<path d="M12 4l9 16H3zM12 10v4.500M12 17.300v.2"/>', bolt:'<path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/>', youtube:'<rect x="2.500" y="5.500" width="19" height="13" rx="4"/><path d="M10.300 9.300v5.400l4.500-2.700z" fill="currentColor"/>',
+  instagram:'<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7v.1"/>', tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4M14 4c.4 2.800 2.200 4.500 5 4.700"/>' };
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ""}</svg>`;
+$$("#tabs button").forEach(b => b.insertAdjacentHTML("afterbegin", ic(b.dataset.ic)));
 
-async function refresh() {
-  const [overview, clips, campaigns, accounts, posts, subs, incidents, events, found, ig, line, yt, auto] = await Promise.all([
-    api("/api/overview"), api("/api/clips"), api("/api/campaigns"), api("/api/accounts"),
-    api("/api/posts"), api("/api/submissions"), api("/api/incidents"), api("/api/events?limit=60"), api("/api/discover"), api("/api/instagram"), api("/api/queue"), api("/api/youtube"), api("/api/autopilot")]);
-  S = { overview, clips, campaigns, accounts, posts, subs, incidents, events, found, ig, line, yt, auto };
-  render();
+/* ---------- drawing: only what changed is touched, so images, open sections and half-typed text stay put ---------- */
+const sameNode = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && (a.dataset?.key || "") === (b.dataset?.key || "");
+function patch(a, b) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value && !(name === "open")) a.setAttribute(name, value);
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== "open") a.removeAttribute(name);
+  if (a.type === "checkbox") a.checked = b.hasAttribute("checked");
+  if (a.nodeName !== "TEXTAREA") patchKids(a, b);
+}
+function patchKids(a, b) {
+  const keyed = new Map([...a.children].filter(n => n.dataset.key).map(n => [n.dataset.key, n]));
+  let cur = a.firstChild;
+  for (const nb of [...b.childNodes]) {
+    const k = nb.nodeType === 1 && nb.dataset.key, m = k ? keyed.get(k) : cur;
+    if (m && sameNode(m, nb)) { if (m === cur) cur = cur.nextSibling; else a.insertBefore(m, cur); patch(m, nb); }
+    else a.insertBefore(nb, cur);
+  }
+  while (cur) { const n = cur.nextSibling; cur.remove(); cur = n; }
+}
+Object.defineProperty(Element.prototype, "view", { set(html) {
+  if (this._html === html) return;
+  this._html = html; const t = document.createElement("template"); t.innerHTML = html; patchKids(this, t.content);
+} });
+const thumb = (c, extra = "") => `<div class="thumb" data-open="${c.id}">${c.thumb ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">` : ""}${extra}</div>`;
+const platform = (p, acc = "") => `<span class="plat ${esc(p)}">${ic(p)} ${esc(PLAT[p] || p)}${acc ? " " + esc(acc) : ""}</span>`;
+const empty = (icon, title, text = "") => `<div class="empty"><div class="e">${ic(icon)}</div>${title}${text ? `<br><span class="fine">${text}</span>` : ""}</div>`;
+
+/* ---------- state ---------- */
+let S = null, queue = [], loading = null, again = false;   // queue: review order (ids)
+
+function refresh() {                                        // never two at once; one more after, if something changed meanwhile
+  if (loading) { again = true; return loading; }
+  loading = (async () => {
+    do { again = false;
+      const d = await api("/api/state?have=" + (S?.v || ""));
+      if (d.overview) S = d;
+      render();
+    } while (again);
+  })().finally(() => { loading = null; });
+  return loading;
 }
 
 function render() {
   const o = S.overview;
   const [modeName, modeHelp] = MODES[o.settings.autonomy] || [o.settings.autonomy, ""];
-  $("#mode").textContent = "🛡 " + modeName; $("#mode").title = modeHelp;
+  $("#mode").textContent = modeName; $("#mode").title = modeHelp;
   $("#testmode").hidden = !o.settings.dry_run;
   const real = [S.ig?.live && "Instagram", S.yt?.live && "YouTube"].filter(Boolean).join(" and ");
-  if (o.settings.dry_run && real) { $("#testmode").innerHTML = `🧪 Test mode<span class="long">: only ${real} post${real.includes(" and ") ? "" : "s"} for real</span>`;
+  if (o.settings.dry_run && real) { $("#testmode").view = `<span>Test mode<span class="long">: only ${real} post${real.includes(" and ") ? "" : "s"} for real</span></span>`;
     $("#testmode").title = `Dry-run for everything except ${real}, where posting really publishes.`; }
   renderAuto();
   $("#halted").style.display = o.settings.halt ? "block" : "none";
-  $("#kill").innerHTML = o.settings.halt ? "▶ Resume" : '⏸ Pause<span class="long"> everything</span>';
+  $("#kill").view = o.settings.halt ? `${ic("resume")}Resume` : `${ic("pause")}<span>Pause<span class="long"> everything</span></span>`;
   $("#kill").className = o.settings.halt ? "ok" : "danger";
   document.title = o.settings.halt ? "Paused · ClipSmelt" : (countReview() ? `(${countReview()}) ClipSmelt` : "ClipSmelt");
 
@@ -347,44 +373,43 @@ function render() {
   const toSubmit = S.subs.filter(s => s.status === "PENDING");
   const inWork = S.clips.filter(c => ["CANDIDATE", "SELECTED", "RENDERING", "RENDERED", "QA_PASSED", "QA_FAILED"].includes(c.state));
   const otherAsks = o.needs_you.filter(a => a.kind !== "CLIP");
+  const upcoming = queued.filter(q => q.eta);
   queue = toReview.map(c => c.id);
 
   // next step
+  const many = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   let n;
-  if (o.settings.halt) n = { i:"⏸", h:"Everything is paused", p:"Press Resume in the top-right when you want the agent to continue.", calm:true };
-  else if (otherAsks.length) { const a = otherAsks[0];
-    n = { i:"✋", h:askTitle(a), p:a.summary, btn: askButton(a) }; }
-  else if (toReview.length) n = { i:"🎬", h:`${toReview.length} new clip${toReview.length > 1 ? "s" : ""} to review`, p:"Watch them and approve the ones you'd post. Takes about a minute each.", btn:`<button class="primary" data-open="${toReview[0].id}">Start reviewing</button>` };
-  else if (toSubmit.length) n = { i:"📨", h:`Submit ${toSubmit.length} post${toSubmit.length > 1 ? "s" : ""} in Content Rewards`, p:"Do it right after posting: some campaigns only accept posts from the last 30 minutes.", btn:`<button class="primary" data-tabgo="payouts">Open submissions</button>` };
-  else if (queued.length && !S.line.running) n = { i:"⚠️", h:"The posting queue isn't running", p:`${queued.length} clip${queued.length > 1 ? "s are" : " is"} waiting, but the program that posts them is off.`, calm:true };
-  else if (unqueued.length) n = { i:"📤", h:`${unqueued.length} approved clip${unqueued.length > 1 ? "s" : ""} ready to post`, p:"Add them to the queue and they go out on their own, or post one right now.", btn:`<button class="primary" data-tabgo="ready">Post them</button>` };
-  else if (queued.length) n = { i:"🗓", h:`${queued.length} clip${queued.length > 1 ? "s" : ""} in the posting queue`, p: queued[0].held ? "The account they wait for is paused. You can start it again under Accounts." : `Next one goes out ${when(queued[0].eta)}. Nothing to do.`, calm:true };
-  else if (finishing.length) n = { i:"✨", h:`Applying the final edit to ${finishing.length} clip${finishing.length > 1 ? "s" : ""}`, p:"Bold captions, grade and sound from the video-edit skill. Each takes about 5 to 10 minutes, then it shows up under Ready to post.", calm:true };
-  else if (inWork.length) n = { i:"⚙️", h:"The agent is working", p:`${inWork.length} clip${inWork.length > 1 ? "s are" : " is"} being found, edited or checked. New clips will show up here.`, calm:true };
-  else if (S.found.length && !S.campaigns.some(c => c.state === "ACTIVE")) n = { i:"🔎", h:`${S.found.length} campaigns to look at`, p:"I picked these from Content Rewards and ranked them by how well they fit your accounts. Say yes to one and we'll start.", btn:`<button class="primary" data-tabgo="find">See suggestions</button>` };
-  else n = { i:"✨", h:"All caught up", p:"Nothing needs you right now. Add a campaign or wait for new footage.", calm:true };
+  if (o.settings.halt) n = { i:"pause", h:"Everything is paused", p:"Press Resume in the top right when you want the agent to continue.", calm:true };
+  else if (otherAsks.length) { const a = otherAsks[0]; n = { i:"alert", h:askTitle(a), p:a.summary, btn: askButton(a) }; }
+  else if (toReview.length) n = { i:"play", h:`${many(toReview.length, "new clip")} to review`, p:"Watch them and approve the ones you'd post. Takes about a minute each.", btn:`<button class="primary" data-open="${toReview[0].id}">Start reviewing</button>` };
+  else if (toSubmit.length) n = { i:"coin", h:`Submit ${many(toSubmit.length, "post")} in Content Rewards`, p:"Do it right after posting: it only accepts posts from the last 30 minutes.", btn:`<button class="primary" data-tabgo="payouts">Open submissions</button>` };
+  else if (queued.length && !S.line.running) n = { i:"alert", h:"The posting queue isn't running", p:`${many(queued.length, "clip")} waiting, but the program that posts them is off.`, calm:true };
+  else if (unqueued.length) n = { i:"send", h:`${many(unqueued.length, "approved clip")} ready to post`, p:"Add them to the queue and they go out on their own, or post one right now.", btn:`<button class="primary" data-tabgo="ready">Post them</button>` };
+  else if (upcoming.length) n = { i:"clock", h:`Next post ${until(upcoming[0].eta)}`, p:`${PLAT[upcoming[0].platform]}, ${when(upcoming[0].eta)}. Nothing for you to do.`, calm:true };
+  else if (queued.length) n = { i:"clock", h:`${many(queued.length, "clip")} in the posting queue`, p:"The account they wait for is paused. You can start it again under Accounts.", calm:true };
+  else if (finishing.length) n = { i:"spark", h:`Applying the final edit to ${many(finishing.length, "clip")}`, p:"Each one shows up under Posting when it's done.", calm:true };
+  else if (inWork.length) n = { i:"spark", h:"The agent is working", p:`${many(inWork.length, "clip")} being found, edited or checked. New ones will show up here.`, calm:true };
+  else if (S.found.length && !S.campaigns.some(c => c.state === "ACTIVE")) n = { i:"search", h:`${many(S.found.length, "campaign")} to look at`, p:"Ranked by how well they fit your accounts. Say yes to one and we'll start.", btn:`<button class="primary" data-tabgo="find">See suggestions</button>` };
+  else n = { i:"check", h:"All caught up", p:"Nothing needs you right now. Add a campaign or wait for new footage.", calm:true };
   $("#next").className = "next" + (n.calm ? " calm" : "");
-  $("#next").innerHTML = `<div class="icon">${n.i}</div><div style="flex:1"><h2>${esc(n.h)}</h2><p>${esc(n.p)}</p></div>${n.btn || ""}`;
+  $("#next").view = `<div class="icon">${ic(n.i)}</div><div style="flex:1;min-width:0"><h2>${esc(n.h)}</h2><p>${esc(n.p)}</p></div>${n.btn || ""}`;
 
   // stats
-  const stats = [
-    [toReview.length, "To review", "clips waiting for you"],
-    [ready.length, "Ready to post", [queued.length && `${queued.length} in the queue`, finishing.length && `${finishing.length} getting the final edit`].filter(Boolean).join(", ") || "approved, not posted yet"],
-    [live.length, "Live posts", `${o.today.published} posted today`],
-    [money(o.week.earnings_usd), "Earned", "last 7 days, approved by brands"],
-  ];
-  $("#stats").innerHTML = stats.map(([v, l, s]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join("");
+  $("#stats").view = [
+    ["play", "review", toReview.length, "To review", toReview.length ? "waiting for you" : "nothing waiting"],
+    ["send", "ready", queued.length, "In the queue", [finishing.length && `${finishing.length} being edited`, unqueued.length && `${unqueued.length} not queued yet`].filter(Boolean).join(", ") || "all scheduled"],
+    ["bolt", "payouts", live.length, "Live posts", `${o.today.published} posted today`],
+    ["coin", "payouts", money(o.week.earnings_usd), "Earned", "last 7 days, approved by brands"],
+  ].map(([i, tab, v, l, s]) => `<button class="stat" data-tabgo="${tab}"><span>${ic(i)}${esc(l)}</span><b>${esc(v)}</b><small>${esc(s)}</small></button>`).join("");
 
-  // badges
-  setBadge("review", toReview.length, true); setBadge("ready", ready.length + finishing.length, unqueued.length > 0);
-  setBadge("campaigns", S.campaigns.filter(c => c.state === "ACTIVE").length);
-  setBadge("find", S.found.length, false);
-  setBadge("accounts", S.accounts.length); setBadge("payouts", toSubmit.length + S.incidents.length, toSubmit.length + S.incidents.length > 0);
+  setBadge("review", toReview.length, true); setBadge("ready", queued.length + unqueued.length + finishing.length, unqueued.length > 0);
+  setBadge("campaigns", S.campaigns.filter(c => c.state === "ACTIVE").length); setBadge("find", S.found.length, false);
+  setBadge("accounts", S.accounts.length); setBadge("payouts", toSubmit.length + S.incidents.length, true);
 
-  renderReview(toReview); renderReady(ready, finishing); renderPipeline(); renderFind(); renderCampaigns(); renderAccounts(); renderPayouts(); renderFeed();
+  renderHome(queued, finishing); renderReview(toReview); renderReady(unqueued, finishing); renderPipeline(); renderFind(); renderCampaigns(); renderAccounts(); renderPayouts(); renderFeed();
 }
 const countReview = () => S.clips.filter(c => c.state === "AWAITING_APPROVAL").length;
-function setBadge(id, n, hot) { const b = $("#b-" + id); b.textContent = n; b.className = "badge" + (hot && n ? " hot" : ""); }
+function setBadge(id, n, hot) { const b = $("#b-" + id); b.textContent = n; b.className = "badge" + (hot && n ? " hot" : "") + (n ? "" : " zero"); }
 function askTitle(a) { return { TERMS:"Join this campaign in Content Rewards", RULES_CHANGED:"A campaign changed its rules", SUBMISSION:"Submit a post in Content Rewards",
   HEALTH:"An account needs attention", PERMISSION:"Footage permission needed" }[a.kind] || "Something needs you"; }
 function askButton(a) {
@@ -395,81 +420,95 @@ function askButton(a) {
 }
 
 function clipCard(c) {
-  const sc = c.score != null ? `<span class="score" title="How strong the moment looks (hook, energy, speech)">★ ${Math.round(c.score * 100)}</span>` : "";
-  return `<div class="clip" data-open="${c.id}" tabindex="0" role="button" aria-label="Review ${esc(c.title)}">
-    <div class="thumb" style="background-image:url('${c.thumb || ""}')">${sc}<span class="dur">${fmtDur(c.duration)}</span><span class="play">▶</span></div>
-    <div class="meta"><div class="t">${esc(c.title)}</div><div class="c">${esc(c.campaign)}</div></div></div>`;
+  return `<div class="clip" data-key="${c.id}" data-open="${c.id}" data-video="${esc(c.video || "")}" tabindex="0" role="button" aria-label="Review ${esc(c.title)}">
+    <div class="thumb">${c.thumb ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">` : ""}
+      ${c.score != null ? `<span class="tag l" title="How strong the moment looks (hook, energy, speech), out of 100">★ ${Math.round(c.score * 100)}</span>` : ""}<span class="tag r">${fmtDur(c.duration)}</span>
+      <div class="shade"><div class="t">${esc(c.title)}</div><div class="c">${esc(c.campaign)}</div></div></div></div>`;
 }
 function renderReview(list) {
-  $("#reviewBar").hidden = !list.length; $("#reviewCount").textContent = `${list.length} clip${list.length > 1 ? "s" : ""} waiting`;
-  $("#reviewGrid").innerHTML = list.length ? `<div class="grid">${list.map(clipCard).join("")}</div>`
-    : `<div class="empty"><div class="e">🎉</div>No clips waiting for review.<br><span class="fine">New ones appear here automatically.</span></div>`;
+  $("#reviewBar").hidden = !list.length; $("#reviewCount").textContent = `${list.length} clip${list.length === 1 ? "" : "s"} waiting`;
+  $("#reviewGrid").view = list.length ? `<div class="grid">${list.map(clipCard).join("")}</div>` : empty("check", "No clips waiting for review.", "New ones appear here by themselves.");
 }
 
 function eligibleAccounts(c) {
   const camp = S.campaigns.find(x => x.id === c.campaign_id);
   return S.accounts.filter(a => a.state === "ACTIVE" && a.cr_verified && (!camp || (camp.platforms || []).includes(a.platform)));
 }
+const asPosted = (c, p) => { const v = c.qa?.versions?.[p]; return v ? { ...c, title: v.title || c.title, duration: v.duration || c.duration } : c; };   // a platform can have its own cut and title
 const POST_TO = ["instagram", "youtube"];
 const PLAT = { instagram: "Instagram", youtube: "YouTube", tiktok: "TikTok" };
+const clock = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function dayName(d) { const day = new Date(); day.setHours(0, 0, 0, 0); const k = Math.floor((d - day) / 86400000);
+  return k === 0 ? "today" : k === 1 ? "tomorrow" : d.toLocaleDateString([], k < 7 ? { weekday: "long" } : { weekday: "short", day: "numeric", month: "short" }); }
 function when(iso) {
   if (!iso) return "once posting is allowed again";
-  const d = new Date(iso), m = (d - Date.now()) / 60000, t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  if (m < 2) return "in a minute or two";
-  const day = new Date(); day.setHours(0, 0, 0, 0); const k = Math.floor((d - day) / 86400000);
-  return `${k === 0 ? "today" : k === 1 ? "tomorrow" : d.toLocaleDateString([], { weekday: "long" })} at about ${t}`;
+  const d = new Date(iso); return d - Date.now() < 120000 ? "in a minute or two" : `${dayName(d)} at about ${clock(d)}`;
 }
-function queuedCard(c, q) {
-  return `<div class="ready">
-      <div class="thumb" style="background-image:url('${c.thumb || ""}');cursor:pointer" data-open="${c.id}"><span class="dur">${fmtDur(c.duration)}</span></div>
-      <div class="steps"><div><b>${esc(c.title)}</b><div class="fine">${esc(c.campaign)} · ${esc(PLAT[q.platform])} ${esc(q.account)}</div></div>
-        <div>🗓 ${q.status === "CHECKING" ? "Checking whether Instagram already has it before trying again" : q.held ? `On hold: <b>${esc(PLAT[q.platform])} ${esc(q.account)}</b> is paused. It keeps its place.` : `Posts by itself <b>${esc(when(q.eta))}</b>`}</div>
-        ${q.error ? `<div class="fine" style="color:var(--warn)">${esc(q.error.slice(0, 200))}</div>` : ""}
-        <div class="row">${q.status === "QUEUED" ? `<button data-unqueue="${q.id}">Take out of the queue</button>` : ""}<button class="ghost" data-copy="${c.id}">📋 Copy caption</button></div></div></div>`;
+function until(iso) { const m = Math.round((new Date(iso) - Date.now()) / 60000);
+  return m < 2 ? "in a minute or two" : m < 60 ? `in ${m} min` : m < 1440 ? `in ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `in ${Math.round(m / 1440)} day${m < 2160 ? "" : "s"}`; }
+function peakText() { const h = (x) => `${x % 12 || 12} ${x < 12 || x === 24 ? "AM" : "PM"}`, p = Object.entries(S.line.peak || {});
+  return S.auto?.on && p.length ? p.map(([k, [a, b]]) => `${PLAT[k] || k} ${h(a)} to ${h(b)}`).join(", ") + ", New York time" : ""; }
+
+function finishRow(c) {
+  const f = c.qa?.finish || {}, on = f.status === "running" && f.started_at, m = on ? (Date.now() - new Date(f.started_at)) / 60000 : 0;
+  return `<div class="item" data-key="f${c.id}">${thumb(c)}<div class="txt"><div class="t">${esc(c.title)}</div>
+    <div class="fine">${on ? `Editing now, started ${esc(ago(f.started_at))}` : "Waiting for its turn"}</div>${on ? `<div class="prog"><i style="width:${Math.min(94, Math.round(m / 12 * 100))}%"></i></div>` : ""}</div>${on ? `<span class="spinner"></span>` : ""}</div>`;
 }
-function finishingCard(c) {
-  const started = c.qa?.finish?.started_at;
-  return `<div class="ready finishing">
-      <div class="thumb" style="background-image:url('${c.thumb || ""}');cursor:pointer" data-open="${c.id}"><span class="dur">${fmtDur(c.duration)}</span></div>
-      <div class="steps"><div><b>${esc(c.title)}</b><div class="fine">${esc(c.campaign)}</div></div>
-        <div class="row"><span class="spinner"></span><span>Applying the final edit: one-word captions placed off the subject, grade and sound.</span></div>
-        <div class="fine">${started ? `Started ${esc(ago(started))}. ` : "Waiting for its turn. "}Takes about 5 to 10 minutes; the download appears here when it's done.</div></div></div>`;
+function renderHome(queued, finishing) {
+  const byId = Object.fromEntries(S.clips.map(c => [c.id, c])), coming = queued.filter(q => q.eta && byId[q.clip_id]), held = queued.filter(q => q.held);
+  const names = [...new Set(held.map(q => `${PLAT[q.platform]} ${q.account}`))].join(", "), peak = peakText();
+  $("#upNext").view = `<div class="cardhead"><h3>Coming up</h3>${coming.length ? `<span class="fine">${coming.length} scheduled</span>` : ""}</div>
+    ${coming.slice(0, 5).map(q => { const c = asPosted(byId[q.clip_id], q.platform), d = new Date(q.eta);
+      return `<div class="item" data-key="${q.id}">${thumb(c)}<div class="txt"><div class="t">${esc(c.title)}</div><div class="fine">${platform(q.platform, q.account)} · ${fmtDur(c.duration)}</div></div>
+        <div class="at"><b>${esc(clock(d))}</b><span class="fine">${esc(dayName(d))}</span></div></div>`; }).join("") || `<div class="empty small">Nothing scheduled yet. Queue a clip under Posting.</div>`}
+    ${held.length ? `<div class="item" data-key="held"><div class="txt fine">${held.length} more wait${held.length === 1 ? "s" : ""}, because ${esc(names)} is paused.</div><button class="ghost" data-tabgo="accounts">Accounts</button></div>` : ""}
+    ${peak ? `<div class="fine" data-key="peak" style="padding:10px 10px 0">Timed for peak hours: ${esc(peak)}.</div>` : ""}`;
+  $("#editing").hidden = !finishing.length;
+  const order = [...finishing].sort((a, b) => (b.qa?.finish?.status === "running") - (a.qa?.finish?.status === "running"));
+  $("#editing").view = `<div class="cardhead"><h3>Final edits</h3><span class="fine">${finishing.length} to go</span></div>${order.slice(0, 3).map(finishRow).join("")}
+    ${order.length > 3 ? `<div class="row" data-key="more"><button class="ghost" data-tabgo="ready">See all ${order.length}</button></div>` : ""}`;
 }
-function renderReady(list, finishing = []) {
-  if (!list.length && !finishing.length && !S.line.items.length) { $("#readyList").innerHTML = `<div class="empty"><div class="e">📭</div>Nothing to post yet.<br><span class="fine">Clips you approve land here.</span></div>`; return; }
-  const pos = Object.fromEntries(S.line.items.map(q => [q.clip_id, q])), byId = Object.fromEntries(S.clips.map(c => [c.id, c]));
-  $("#readyList").innerHTML = S.line.items.filter(q => byId[q.clip_id]).map(q => queuedCard(byId[q.clip_id], q)).join("") + finishing.map(finishingCard).join("") + list.filter(c => !pos[c.id]).map(c => {
-    const accs = eligibleAccounts(c);
-    return `<div class="ready" data-clip="${c.id}">
-      <div class="thumb" style="background-image:url('${c.thumb || ""}');cursor:pointer" data-open="${c.id}"><span class="dur">${fmtDur(c.duration)}</span></div>
-      <div class="steps">
-        <div><b>${esc(c.title)}</b><div class="fine">${esc(c.campaign)}</div></div>
-        <div class="step"><span class="n">1</span><div class="body row">
-          <a href="${c.video}" download="clip-${c.id.slice(0, 8)}.mp4"><button>⬇ Download video</button></a>
-          <button data-copy="${c.id}">📋 Copy caption</button>
-          <button class="primary" data-igpost="${c.id}">📤 Queue or post</button></div>
-          ${c.last_error && c.state === "READY_MANUAL" ? `<div class="fine" style="color:var(--bad);margin-top:6px">Last post attempt failed: ${esc(c.last_error.slice(0, 220))}</div>` : ""}</div></div>
-        <div class="step"><span class="n">2</span><div class="body">Press <b>Queue or post</b> to send it to your connected Instagram or YouTube account, or post it yourself anywhere (Shorts, Reels, TikTok) and paste the link below.</div></div>
-        <div class="step"><span class="n">3</span><div class="body"><div class="row">
-          <select data-acc style="width:auto;min-width:200px">${accs.length ? accs.map(a => `<option value="${a.id}">${esc(a.platform)} · @${esc(a.handle)}</option>`).join("") : `<option value="">No verified account for this campaign</option>`}</select>
-          <input data-url placeholder="Paste the link to your post (https://…)" style="flex:1;min-width:220px">
-          <button class="ok" data-posted="${c.id}" ${accs.length ? "" : "disabled"}>I posted it</button></div>
-          <div class="note" style="margin-top:6px">⏱ Submit it in Content Rewards straight after: it only takes posts from the last 30 minutes.</div></div></div>
-      </div></div>`;
-  }).join("");
+function queuedRow(c, q) {
+  c = asPosted(c, q.platform);
+  const d = q.eta && new Date(q.eta);
+  return `<div class="item" data-key="q${q.id}">${thumb(c)}<div class="txt"><div class="t">${esc(c.title)}</div><div class="fine">${platform(q.platform, q.account)} · ${esc(c.campaign)} · ${fmtDur(c.duration)}</div>
+      ${q.status === "CHECKING" ? `<div class="note">Checking whether it already went out before trying again</div>` : ""}${q.error ? `<div class="note">${esc(q.error.slice(0, 200))}</div>` : ""}</div>
+    ${d ? `<div class="at"><b>${esc(clock(d))}</b><span class="fine">${esc(until(q.eta))}</span></div>` : ""}
+    <div class="row"><button class="ghost" data-copy="${c.id}" title="Copy caption" aria-label="Copy caption">${ic("copy")}</button>${q.status === "QUEUED" ? `<button class="ghost" data-unqueue="${q.id}" title="Take out of the queue" aria-label="Take out of the queue">${ic("x")}</button>` : ""}</div></div>`;
+}
+function readyRow(c) {
+  const accs = eligibleAccounts(c);
+  return `<div class="ready" data-key="r${c.id}"><div class="item">${thumb(c)}<div class="txt"><div class="t">${esc(c.title)}</div><div class="fine">${esc(c.campaign)} · ${fmtDur(c.duration)}</div>
+      ${c.last_error ? `<div class="fine" style="color:var(--bad)">Last post attempt failed: ${esc(c.last_error.slice(0, 220))}</div>` : ""}</div>
+      <div class="row"><a href="${esc(c.video)}" download="clip-${c.id.slice(0, 8)}.mp4" title="Download video" aria-label="Download video"><button class="ghost" tabindex="-1">${ic("down")}</button></a>
+        <button class="ghost" data-copy="${c.id}" title="Copy caption" aria-label="Copy caption">${ic("copy")}</button><button class="primary" data-igpost="${c.id}">Queue or post</button></div></div>
+    <details class="manual"><summary>Posted it yourself?</summary><div class="row">
+      <select data-acc aria-label="Account" style="width:auto;min-width:190px">${accs.length ? accs.map(a => `<option value="${a.id}">${esc(PLAT[a.platform] || a.platform)} · @${esc(a.handle)}</option>`).join("") : `<option value="">No verified account for this campaign</option>`}</select>
+      <input data-url aria-label="Link to your post" placeholder="Paste the link to your post (https://…)" style="flex:1;min-width:220px"><button data-posted="${c.id}" ${accs.length ? "" : "disabled"}>I posted it</button></div>
+      <div class="note" style="margin-top:6px">Submit it in Content Rewards straight after: it only takes posts from the last 30 minutes.</div></details></div>`;
+}
+function renderReady(list, finishing) {
+  const byId = Object.fromEntries(S.clips.map(c => [c.id, c])), items = S.line.items.filter(q => byId[q.clip_id]);
+  const groups = new Map(), add = (t, html) => groups.set(t, (groups.get(t) || "") + html), cap = (t) => t[0].toUpperCase() + t.slice(1);
+  list.forEach(c => add("Ready, not queued yet", readyRow(c)));
+  items.forEach(q => add(q.held ? `On hold: ${PLAT[q.platform]} ${q.account} is paused` : q.eta ? cap(dayName(new Date(q.eta))) : "Waiting", queuedRow(byId[q.clip_id], q)));
+  finishing.forEach(c => add("Getting the final edit", finishRow(c)));
+  const peak = peakText();
+  $("#readyList").view = groups.size ? `${peak ? `<p class="sub">Posts by itself, timed for peak hours: ${esc(peak)}.</p>` : ""}${[...groups].map(([t, h]) => `<h4 data-key="h${esc(t)}">${esc(t)}</h4><div class="list" data-key="l${esc(t)}">${h}</div>`).join("")}`
+    : empty("send", "Nothing to post yet.", "Clips you approve land here.");
 }
 
 function renderPipeline() {
   const cols = Object.fromEntries((S.overview.columns || []).map(c => [c.name, c]));
-  $("#flow").innerHTML = STAGES.map(st => { const n = cols[st.key]?.count ?? 0;
-    return `<div class="stage ${st.you && n ? "active" : ""}"><b>${n}</b><span>${esc(st.label)}</span><small>${esc(st.help)}</small></div>`; }).join("");
+  $("#flow").view = STAGES.map(st => { const n = cols[st.key]?.count ?? 0;
+    return `<div class="stage ${st.you && n ? "active" : ""} ${n ? "" : "zero"}"><b>${n}</b><span>${esc(st.label)}</span><small>${esc(st.help)}</small></div>`; }).join("");
   const groups = [["Needs a look", ["NEEDS_HUMAN", "RENDER_FAILED", "PUBLISH_FAILED"]], ["In progress", ["CANDIDATE", "SELECTED", "RENDERING", "RENDERED", "QA_PASSED", "QA_FAILED"]],
                   ["Discarded by checks or by you", ["DISCARDED"]]];
-  $("#pipeLists").innerHTML = groups.map(([title, states]) => {
+  $("#pipeLists").view = groups.map(([title, states]) => {
     const list = S.clips.filter(c => states.includes(c.state)); if (!list.length) return "";
-    return `<h4>${esc(title)} · ${list.length}</h4><table><tr><th>Clip</th><th>Status</th><th>Why</th><th class="num">Length</th></tr>${list.slice(0, 40).map(c =>
+    return `<h4>${esc(title)} · ${list.length}</h4><div class="tablewrap"><table><tr><th>Clip</th><th>Status</th><th>Why</th><th class="num">Length</th></tr>${list.slice(0, 40).map(c =>
       `<tr><td><a href="#" data-open="${c.id}">${esc((c.title || "").slice(0, 70))}</a><div class="fine">${esc(c.campaign)}</div></td>
-       <td>${esc(CLIP_STATE[c.state] || c.state)}</td><td class="fine">${esc(whyText(c))}</td><td class="num">${fmtDur(c.duration)}</td></tr>`).join("")}</table>`;
+       <td>${esc(CLIP_STATE[c.state] || c.state)}</td><td class="fine">${esc(whyText(c))}</td><td class="num">${fmtDur(c.duration)}</td></tr>`).join("")}</table></div>`;
   }).join("");
 }
 function whyText(c) {
@@ -487,8 +526,8 @@ function friendlyFailure(f) {
 
 function renderFind() {
   const list = S.found || [];
-  if (!list.length) { $("#findList").innerHTML = `<div class="empty"><div class="e">🔎</div>No suggestions right now.<br><span class="fine">Ask Claude to look for campaigns, or paste a campaign link above.</span></div>`; return; }
-  $("#findList").innerHTML = `<div class="cards">${list.map(x => {
+  if (!list.length) { $("#findList").view = empty("search", "No suggestions right now.", "Ask Claude to look for campaigns, or paste a campaign link above."); return; }
+  $("#findList").view = `<div class="cards">${list.map(x => {
     const cls = x.blockers.length ? "bad" : x.score >= 75 ? "ok" : x.score >= 55 ? "warn" : "";
     const d = x.discovery || {};
     const pay = d.pool_usd ? `$${Math.round(d.pool_usd / 1000)}K pool` : x.cpm_usd != null ? money(x.cpm_usd) : "–";
@@ -511,7 +550,7 @@ function renderFind() {
 }
 
 function renderCampaigns() {
-  $("#campaignCards").innerHTML = S.campaigns.length ? S.campaigns.map(c => {
+  $("#campaignCards").view = S.campaigns.length ? S.campaigns.map(c => {
     const st = CAMP_STATE[c.state] || [c.state, ""];
     const days = c.deadline ? Math.ceil((new Date(c.deadline) - Date.now()) / 86400000) : null;
     const diff = Object.keys(c.rule_diff || {});
@@ -524,7 +563,7 @@ function renderCampaigns() {
       <div class="row">${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener"><button class="ghost">Open in Content Rewards ↗</button></a>` : ""}
         ${c.state === "JOIN_PENDING" ? `<button class="primary" data-act="accept" data-id="${c.id}">I joined it in CR</button>` : ""}
         ${c.state === "PAUSED" && diff.length ? `<button class="primary" data-act="reapprove" data-id="${c.id}">I reviewed the changes</button>` : ""}</div></div>`;
-  }).join("") : `<div class="empty"><div class="e">🗂</div>No campaigns yet.<br><span class="fine">Add one with <code>agent campaign add campaigns/&lt;file&gt;.json</code></span></div>`;
+  }).join("") : empty("flag", "No campaigns yet.", "Add one with <code>agent campaign add campaigns/&lt;file&gt;.json</code>");
 }
 
 function renderIgConnect() {
@@ -533,7 +572,7 @@ function renderIgConnect() {
   const list = accs.length ? accs.map(a => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
       <div><b>${esc(a.handle)}</b> <span class="fine">${a.connected ? `connected${a.expires ? ` · token renews before ${esc(a.expires)}` : ""}` : "not connected"}</span></div>
       ${a.connected ? `<button class="ghost" data-igoff="${a.id}">Disconnect</button>` : ""}</div>`).join("") : `<div class="fine">No Instagram account connected yet.</div>`;
-  $("#igConnect").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>📸 Instagram posting</h3>
+  $("#igConnect").view = `<div class="card"><div class="row" style="justify-content:space-between"><h3>Instagram posting</h3>
       ${S.ig.live ? pill(["Posts for real", "ok"]) : pill(["Test mode", "warn"])}</div>
     ${list}
     <details ${accs.some(a => a.connected) ? "" : "open"} style="margin-top:10px"><summary>Connect an account</summary>
@@ -603,7 +642,7 @@ async function openPost(clipId) {
     for (let i = 0; i < 120; i++) {
       await new Promise(res => setTimeout(res, 4000));
       const st = await api(`/api/posts/${r.post_id}`);
-      if (st.status === "PUBLISHED") { $("#pBlock").innerHTML = `<div style="color:var(--ok)"><b>Posted ✓</b> ${st.url ? `<a href="${esc(st.url)}" target="_blank" rel="noopener">Open the post ↗</a>` : ""}<div class="row" style="margin-top:8px;gap:6px">${campUrl ? `<a href="${esc(campUrl)}" target="_blank" rel="noopener"><button class="primary" type="button">Submit in Content Rewards ↗</button></a>` : ""}<button type="button" data-copylink="${esc(st.url || "")}">📋 Copy post link</button></div><div class="fine">${S.auto?.submit && S.auto.cr_signed_in ? "The agent submits it for you in the next minute or two." : "Submit within 30 minutes, or Content Rewards won't take it."}</div></div>`; $("#pGo").textContent = "Done"; refresh(); return; }
+      if (st.status === "PUBLISHED") { $("#pBlock").innerHTML = `<div style="color:var(--ok)"><b>Posted ✓</b> ${st.url ? `<a href="${esc(st.url)}" target="_blank" rel="noopener">Open the post ↗</a>` : ""}<div class="row" style="margin-top:8px;gap:6px">${campUrl ? `<a href="${esc(campUrl)}" target="_blank" rel="noopener"><button class="primary" type="button">Submit in Content Rewards ↗</button></a>` : ""}<button type="button" data-copylink="${esc(st.url || "")}">Copy post link</button></div><div class="fine">${S.auto?.submit && S.auto.cr_signed_in ? "The agent submits it for you in the next minute or two." : "Submit within 30 minutes, or Content Rewards won't take it."}</div></div>`; $("#pGo").textContent = "Done"; refresh(); return; }
       if (["FAILED", "BLOCKED"].includes(st.status)) { $("#pBlock").innerHTML = `<div class="note" style="color:var(--bad)"><b>Not posted.</b> ${esc(st.error || "")}</div>`; $("#pGo").textContent = "Post now"; $("#pGo").disabled = false; refresh(); return; }
     }
     $("#pBlock").innerHTML = `<div class="note">Still processing. Check Posts &amp; payouts in a few minutes.</div>`;
@@ -615,7 +654,7 @@ async function openPost(clipId) {
 function renderYtConnect() {
   const y = S.yt, accs = y.accounts || [];
   const keep = { id: $("#ytId")?.value || "", sec: $("#ytSecret")?.value || "", open: $("#ytConnect details")?.open };
-  $("#ytConnect").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>▶️ YouTube posting</h3>${y.live ? pill(["Posts for real", "ok"]) : pill(["Test mode", "warn"])}</div>
+  $("#ytConnect").view = `<div class="card"><div class="row" style="justify-content:space-between"><h3>YouTube posting</h3>${y.live ? pill(["Posts for real", "ok"]) : pill(["Test mode", "warn"])}</div>
     ${accs.length ? accs.map(a => `<div style="padding:6px 0"><b>${esc(a.handle)}</b> <span class="fine">${a.connected ? "connected" : "not connected"}</span></div>`).join("") : `<div class="fine">No YouTube channel connected yet.</div>`}
     ${y.ready ? `<div class="row" style="margin-top:8px"><button class="primary" id="ytGo">${accs.some(a => a.connected) ? "Reconnect" : "Connect YouTube"}</button></div>` : ""}
     <details ${y.ready ? "" : "open"} style="margin-top:10px"><summary>Google app (one-time setup)</summary>
@@ -654,8 +693,8 @@ function renderAuto() {
   const a = S.auto; if (!a) return; const miss = autoMissing(a);
   const on = a.campaign_list.filter(c => a.campaigns.includes(c.id)).map(c => c.title);
   const where = Object.entries(a.accounts).filter(([, v]) => v.length).map(([p]) => PLAT[p]).join(" and ") || "no account yet";
-  $("#auto").innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:0;flex:1">
-      <h3 style="margin:0">🤖 Autopilot ${pill(!a.on ? ["Off", ""] : miss.length ? ["On, but stuck", "warn"] : ["On", "ok"])}</h3>
+  $("#auto").view = `<div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:0;flex:1">
+      <h3 style="margin:0">Autopilot ${pill(!a.on ? ["Off", ""] : miss.length ? ["On, but stuck", "warn"] : ["On", "ok"])}</h3>
       <div class="fine">${a.on ? `${a.ai_key ? "Checks, approves and posts clips" : "Posts the clips you approve"} for ${esc(on.join(", "))} to ${esc(where)}${a.submit ? ", then submits them in Content Rewards" : ". You submit them in Content Rewards yourself"}.`
         : a.ai_key ? "Checks, approves, posts and submits clips without you." : "You approve clips; it edits, posts and submits them for you."}</div>
       ${a.on && miss.length ? `<div class="fine" style="color:var(--warn)">Still needs ${esc(miss.join("; "))}.</div>` : ""}</div>
@@ -664,7 +703,7 @@ function renderAuto() {
 }
 function openAuto() {
   const a = S.auto, d = $("#postDlg"), yes = (v) => v ? `<span style="color:var(--ok)">✓</span>` : `<span style="color:var(--warn)">•</span>`;
-  d.innerHTML = `<form class="form" onsubmit="return false"><h3 style="margin:0">🤖 Autopilot</h3>
+  d.innerHTML = `<form class="form" onsubmit="return false"><h3 style="margin:0">Autopilot</h3>
     <div class="fine" style="line-height:1.8">${yes(a.ai_key)} AI clip checker ${a.ai_key ? "ready" : "off (optional): without an Anthropic API key, you approve the clips and Autopilot does everything after that"}<br>
       ${Object.entries(a.accounts).map(([p, v]) => `${yes(v.length)} ${PLAT[p]} ${v.length ? esc(v.map(x => "@" + x.replace(/^@/, "")).join(", ")) : "not connected (Accounts tab)"}`).join("<br>")}<br>
       ${yes(a.cr_signed_in)} Content Rewards ${a.cr_signed_in ? "sign-in saved" : a.cr_problem ? esc(a.cr_problem) : "sign-in not saved yet"}</div>
@@ -684,7 +723,7 @@ function openAuto() {
 
 function renderAccounts() {
   renderIgConnect(); renderYtConnect();
-  $("#accountCards").innerHTML = S.accounts.length ? S.accounts.map(a => {
+  $("#accountCards").view = S.accounts.length ? S.accounts.map(a => {
     const st = ACC_STATE[a.state] || [a.state, ""];
     const h = a.health ?? null, hc = h == null ? "var(--faint)" : h >= 80 ? "var(--ok)" : h >= 50 ? "var(--warn)" : "var(--bad)";
     const open = a.tasks.filter(t => !t.done);
@@ -697,31 +736,31 @@ function renderAccounts() {
       ${setup.some(t => !t.done) ? `<div class="label"><span>Setup checklist</span><span>${setup.filter(t => t.done).length}/${setup.length}</span></div>${taskList(setup)}` : ""}
       ${presence.length ? `<details><summary>Daily habits (${presence.filter(t => !t.done).length} open)</summary>${taskList(presence)}</details>` : ""}
       ${!open.length ? `<div class="fine">All setup done. Ramp: ${esc(a.phase)}</div>` : ""}
-      ${POST_TO.includes(a.platform) && a.state === "ACTIVE" ? `<div class="row" style="margin-top:10px"><button data-hold="${a.id}" data-on="${a.held ? "" : "1"}">${a.held ? "▶ Start posting here again" : "⏸ Pause only this account"}</button></div>` : ""}</div>`;
-  }).join("") : `<div class="empty"><div class="e">👤</div>No accounts yet.</div>`;
+      ${POST_TO.includes(a.platform) && a.state === "ACTIVE" ? `<div class="row" style="margin-top:10px"><button data-hold="${a.id}" data-on="${a.held ? "" : "1"}">${a.held ? ic("resume") + "Start posting here again" : ic("pause") + "Pause only this account"}</button></div>` : ""}</div>`;
+  }).join("") : empty("user", "No accounts yet.");
 }
 
 function renderPayouts() {
-  $("#subsTable").innerHTML = S.subs.length ? `<table><tr><th>Status</th><th>Post</th><th class="num">Views</th><th class="num">Earned</th><th></th></tr>${S.subs.map(x => `
+  $("#subsTable").view = S.subs.length ? `<div class="tablewrap"><table><tr><th>Status</th><th>Post</th><th class="num">Views</th><th class="num">Earned</th><th></th></tr>${S.subs.map(x => `
     <tr><td>${pill(SUB_STATE[x.status] || [x.status, ""])}${x.reason ? `<div class="fine">${esc(x.reason)}</div>` : ""}</td>
       <td>${esc(x.pack?.campaign?.title || "")}<div class="fine">${x.pack?.post_url ? `<a href="${esc(x.pack.post_url)}" target="_blank" rel="noopener">${esc(x.pack.post_url)}</a>` : ""}</div></td>
-      <td class="num">${x.views ?? "–"}</td><td class="num">${money(x.earnings_usd)}</td><td>${subActions(x)}</td></tr>`).join("")}</table>`
+      <td class="num">${x.views ?? "–"}</td><td class="num">${money(x.earnings_usd)}</td><td>${subActions(x)}</td></tr>`).join("")}</table></div>`
     : `<div class="empty">No submissions yet. They appear after you post a clip and paste its link.</div>`;
-  $("#postsTable").innerHTML = S.posts.length ? `<table><tr><th>Status</th><th>Account</th><th>When</th><th>Link</th><th class="num">Views</th></tr>${S.posts.map(p => `
+  $("#postsTable").view = S.posts.length ? `<div class="tablewrap"><table><tr><th>Status</th><th>Account</th><th>When</th><th>Link</th><th class="num">Views</th></tr>${S.posts.map(p => `
     <tr><td>${esc(p.status.toLowerCase().replace("_", " "))}${p.mode === "dry_run" ? ` <span class="state warn">test</span>` : ""}${p.error ? `<div class="fine" style="color:var(--bad)">${esc(p.error.slice(0, 120))}</div>` : ""}</td>
       <td>${esc(p.platform)} · @${esc(p.account)}</td><td>${esc(ago(p.published_at || p.scheduled_for))}</td>
       <td>${p.url && p.url.startsWith("http") ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">open ↗</a>` : esc(p.url || "")}</td>
-      <td class="num">${p.metrics?.views ?? "–"}</td></tr>`).join("")}</table>` : `<div class="empty">No posts yet.</div>`;
-  $("#incTable").innerHTML = S.incidents.length ? `<table><tr><th>What happened</th><th>When</th><th></th></tr>${S.incidents.map(i => `
+      <td class="num">${p.metrics?.views ?? "–"}</td></tr>`).join("")}</table></div>` : `<div class="empty">No posts yet.</div>`;
+  $("#incTable").view = S.incidents.length ? `<div class="tablewrap"><table><tr><th>What happened</th><th>When</th><th></th></tr>${S.incidents.map(i => `
     <tr><td>${esc(i.message.slice(0, 200))}<div class="fine">${esc(i.severity)} · ${esc(i.class)}</div></td><td>${esc(ago(i.opened_at))}</td>
-      <td><button data-act="resolve" data-id="${i.id}">Mark fixed</button></td></tr>`).join("")}</table>` : `<div class="empty">No problems. 👍</div>`;
+      <td><button data-act="resolve" data-id="${i.id}">Mark fixed</button></td></tr>`).join("")}</table></div>` : `<div class="empty small">No problems.</div>`;
 }
 function subActions(x) {
   if (x.status === "PENDING") {
     const cu = x.pack?.campaign?.url, pu = x.pack?.post_url;
     return `<div class="row" style="gap:6px;flex-wrap:wrap">
       ${cu ? `<a href="${esc(cu)}" target="_blank" rel="noopener"><button class="primary">Submit in Content Rewards ↗</button></a>` : ""}
-      ${pu ? `<button data-copylink="${esc(pu)}">📋 Copy post link</button>` : ""}
+      ${pu ? `<button data-copylink="${esc(pu)}">Copy post link</button>` : ""}
       <button data-act="confirmSub" data-id="${x.id}">I submitted it</button></div>`;
   }
   if (["SUBMITTED", "UNDER_REVIEW", "APPEALED"].includes(x.status)) return `<button data-act="review" data-id="${x.id}">Record result</button>`;
@@ -750,13 +789,14 @@ function evRow(e, fresh) {
     <span class="fine"> (${who})</span></span><span class="when">${esc(ago(e.ts))}</span></li>`;
 }
 function renderFeed() {
-  $("#feed").innerHTML = S.events.length ? S.events.filter(e => e.action !== "state.RENDERING").map(e => evRow(e)).join("") : `<li class="fine">No activity yet.</li>`;
+  $("#feed").view = S.events.length ? S.events.filter(e => e.action !== "state.RENDERING").map(e => evRow(e)).join("") : `<li class="fine">No activity yet.</li>`;
 }
 
 /* ---------- review dialog ---------- */
-let current = null, reason = "";
+let current = null, reason = "", opened = 0, opening = 0, ahead = null;
 async function openClip(id) {
-  const c = await api(`/api/clips/${id}`); current = c; reason = "";
+  const turn = ++opening, c = await api(`/api/clips/${id}`); if (turn !== opening) return;      // a newer one was opened meanwhile
+  current = c; reason = "";
   const m = c.qa?.measurements || {};
   const checks = [];
   if (c.qa) {
@@ -770,11 +810,11 @@ async function openClip(id) {
   const pos = queue.indexOf(c.id), canAct = c.state === "AWAITING_APPROVAL";
   const reasons = ["Boring / weak hook", "Bad cut", "Audio problem", "Captions wrong", "Off-brief", "Other"];
   $("#dlg").innerHTML = `<div class="review">
-    <div class="player">${c.video ? `<video id="vid" src="${c.video}" controls playsinline preload="auto"></video>` : `<div class="fine" style="padding:40px">Not rendered yet</div>`}</div>
-    <div class="side">
+    <div class="player">${c.video ? `<video id="vid" src="${c.video}" controls playsinline autoplay loop preload="auto"></video>` : `<div class="fine" style="padding:40px">Not rendered yet</div>`}</div>
+    <div class="side2">
       <div class="row" style="justify-content:space-between"><span class="fine">${pos >= 0 ? `Clip ${pos + 1} of ${queue.length}` : esc(CLIP_STATE[c.state] || c.state)}</span>
-        <div class="row"><button class="ghost" data-nav="-1" ${pos > 0 ? "" : "disabled"} title="Previous (←)">←</button><button class="ghost" data-nav="1" ${pos >= 0 && pos < queue.length - 1 ? "" : "disabled"} title="Next (→)">→</button>
-        <button class="ghost" data-close title="Close (Esc)">✕</button></div></div>
+        <div class="row"><button class="ghost" data-nav="-1" ${pos > 0 ? "" : "disabled"} title="Previous (←)" aria-label="Previous">${ic("left")}</button><button class="ghost" data-nav="1" ${pos >= 0 && pos < queue.length - 1 ? "" : "disabled"} title="Next (→)" aria-label="Next">${ic("right")}</button>
+        <button class="ghost" data-close title="Close (Esc)" aria-label="Close">${ic("x")}</button></div></div>
       <div><h2>${esc(c.title)}</h2><div class="fine">${esc(c.campaign)} · ${fmtDur(c.duration)} · moment score ${c.score != null ? Math.round(c.score * 100) : "–"}/100</div></div>
       ${checks.length ? `<div><div class="label"><span>Automatic checks</span></div><div class="checks">${checks.map(([k, t]) => `<div class="check ${k}">${esc(t)}</div>`).join("")}</div></div>` : ""}
       <div><div class="label"><span>Caption (edit before approving)</span><span id="capn"></span></div>
@@ -783,28 +823,35 @@ async function openClip(id) {
       <div id="rejectBox" hidden><div class="label"><span>Why? (helps the agent pick better clips)</span></div>
         <div class="reasons">${reasons.map(r => `<button data-reason="${esc(r)}" aria-pressed="false">${esc(r)}</button>`).join("")}</div>
         <div class="row" style="margin-top:8px"><button class="danger" data-confirmreject>Reject clip</button></div></div>
-      <div class="bar-actions"><button class="ok" data-approve>✓ Approve <kbd style="color:inherit;border-color:rgba(0,0,0,.25)">A</kbd></button>
+      <div class="bar-actions"><button class="ok" data-approve>${ic("check")}Approve <kbd style="color:inherit;border-color:rgba(0,0,0,.25)">A</kbd></button>
         <button class="danger" data-reject>Reject <kbd>R</kbd></button><span class="spacer"></span><span class="fine">${pos >= 0 ? `${queue.length - pos - 1} more after this` : ""}</span></div>
-      <p class="fine" style="margin:0">Approving means you watched this preview and are happy for it to go out from your own account. The final edit then adds one-word captions placed off the subject, a colour grade and light sound effects to the same cut. ${S.overview.settings.autonomy === "L1" ? "You'll post it yourself from the Ready to post tab." : ""}</p>` : ""}
+      <p class="fine" style="margin:0">Approving means you watched this preview and are happy for it to go out from your own account. The final edit then adds one-word captions placed off the subject, a colour grade and light sound effects to the same cut. ${S.overview.settings.autonomy === "L1" ? "You'll post it yourself from the Posting page." : ""}</p>` : ""}
       <details><summary>What was said</summary><pre>${esc(c.transcript || "")}</pre></details>
       <details><summary>History</summary><pre>${esc(c.events.map(e => `${e.ts.slice(0, 16).replace("T", " ")}  ${e.actor.startsWith("operator") ? "you" : "agent"}  ${(EV[e.action] || [0, e.action])[1]}`).join("\n"))}</pre></details>
     </div></div>`;
   const cap = $("#cap"); const upd = () => $("#capn").textContent = `${cap.value.length} characters`; cap.oninput = upd; upd();
-  if (!$("#dlg").open) $("#dlg").showModal();
+  if (!$("#dlg").open) $("#dlg").showModal(); else $(".side2").scrollTop = 0;
+  opened = performance.now();
+  const nx = S.clips.find(x => x.id === queue[pos + 1]);                                   // the next video is ready before you are
+  ahead = nx?.video ? Object.assign(document.createElement("video"), { preload: "auto", muted: true, src: nx.video }) : null;
 }
-async function approveCurrent() {
-  if (!current) return;
-  const id = current.id, next = nextId(id);
-  const r = await post(`/api/clips/${id}/approve`, { caption: $("#cap").value });
-  toast(r.result === "FINISHING" ? "Approved ✓ Applying the final edit now; it lands in Ready to post in a few minutes."
-      : S.overview.settings.autonomy === "L1" ? "Approved ✓ Find it under Ready to post." : "Approved ✓ Scheduled for posting.");
-  await refresh(); next ? openClip(next) : $("#dlg").close();
+/* Move on at once; the decision is sent meanwhile. If it fails, the clip comes back to the list with the reason shown. */
+function decide(id, state, send) {
+  const next = nextId(id), c = S.clips.find(x => x.id === id), was = c?.state;
+  if (c) c.state = state; S.v = ""; render();
+  next ? openClip(next) : $("#dlg").close();
+  send().then(toast, () => { if (c) c.state = was; }).finally(refresh);
 }
-async function rejectCurrent() {
-  if (!current) return;
-  const id = current.id, next = nextId(id);
-  await post(`/api/clips/${id}/reject`, { note: reason });
-  toast("Rejected."); await refresh(); next ? openClip(next) : $("#dlg").close();
+function approveCurrent() {
+  if (current?.state !== "AWAITING_APPROVAL" || performance.now() - opened < 400) return;     // not a clip that only just appeared
+  const id = current.id, caption = $("#cap").value; current = null;
+  decide(id, "FINISHING", async () => { const r = await post(`/api/clips/${id}/approve`, { caption });
+    return r.result === "FINISHING" ? "Approved ✓ The final edit starts now; then it's under Posting." : S.overview.settings.autonomy === "L1" ? "Approved ✓ Find it under Posting." : "Approved ✓ Scheduled for posting."; });
+}
+function rejectCurrent() {
+  if (current?.state !== "AWAITING_APPROVAL") return;
+  const id = current.id, note = reason; current = null;
+  decide(id, "DISCARDED", async () => { await post(`/api/clips/${id}/reject`, { note }); return "Rejected"; });
 }
 function nextId(id) { const i = queue.indexOf(id); return queue[i + 1] || (i > 0 ? queue[i - 1] : null); }
 
@@ -826,7 +873,7 @@ document.addEventListener("click", async (ev) => {
   if (d.open) { ev.preventDefault(); openClip(d.open); return; }
   if (d.tabgo) { selectTab(d.tabgo); return; }
   if ("close" in d) { $("#dlg").close(); return; }
-  if (d.nav) { const i = queue.indexOf(current.id) + Number(d.nav); if (queue[i]) openClip(queue[i]); return; }
+  if (d.nav) { if (!current) return; const i = queue.indexOf(current.id) + Number(d.nav); if (queue[i]) openClip(queue[i]); return; }
   if ("approve" in d) return approveCurrent();
   if ("reject" in d) { $("#rejectBox").hidden = false; return; }
   if (d.reason) { reason = d.reason; $$("[data-reason]").forEach(b => b.setAttribute("aria-pressed", b === t)); return; }
@@ -871,7 +918,9 @@ document.addEventListener("change", async (ev) => {
 });
 document.addEventListener("keydown", (ev) => {
   if (ev.target.matches("[data-open]") && ev.key === "Enter") { openClip(ev.target.dataset.open); return; }
-  if (!$("#dlg").open || ev.target.matches("textarea, input, select")) return;
+  if (ev.target.matches("textarea, input, select") || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (!$("dialog[open]")) { const b = /^[1-9]$/.test(ev.key) && $$("#tabs button")[ev.key - 1]; if (b) selectTab(b.dataset.tab); return; }
+  if (!$("#dlg").open) return;
   const v = $("#vid");
   if (ev.key === "a" || ev.key === "A") { ev.preventDefault(); approveCurrent(); }
   else if (ev.key === "r" || ev.key === "R") { const b = $("#rejectBox"); if (b) b.hidden = false; }
@@ -879,7 +928,20 @@ document.addEventListener("keydown", (ev) => {
   else if (ev.key === "ArrowLeft") $("[data-nav='-1']")?.click();
   else if (ev.key === " " && v) { ev.preventDefault(); v.paused ? v.play() : v.pause(); }
 });
-$("#dlg").addEventListener("close", () => { const v = $("#vid"); if (v) v.pause(); current = null; });
+$("#dlg").addEventListener("close", () => { opening++; ahead = null; $("#dlg").innerHTML = ""; current = null; });
+$("#dlg").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); });      // a click beside it closes it
+
+/* rest the mouse on a clip and it plays, muted */
+let peek = null;
+document.addEventListener("pointerover", (ev) => {
+  const card = ev.pointerType === "mouse" && ev.target.closest(".clip"); if (card === peek?.card) return;
+  if (peek) { clearTimeout(peek.t); peek.v?.remove(); peek = null; }
+  if (!card || !card.dataset.video) return;
+  const p = peek = { card }; p.t = setTimeout(() => {
+    const v = p.v = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, src: card.dataset.video });
+    v.oncanplay = () => { if (peek === p && !v.isConnected) { $(".thumb img", card)?.after(v); v.play().catch(() => {}); } };
+  }, 250);
+});
 $("#findAdd").onclick = async () => {
   const url = $("#findUrl").value.trim();
   if (!url.startsWith("https://")) { toast("Paste the full https:// link of the campaign"); return; }
@@ -899,14 +961,18 @@ $("#kill").onclick = () => {
     async () => { await post("/api/halt", { on: true, reason: "dashboard" }); toast("Paused"); refresh(); });
 };
 
-/* ---------- tabs ---------- */
+/* ---------- pages ---------- */
 function selectTab(name) {
-  $$("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  const b = $(`#tabs [data-tab="${CSS.escape(name)}"]`); if (!b) return;
+  $$("#tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
   $$(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + name));
-  history.replaceState(null, "", "#" + name);
+  $("#title").textContent = { ready: "Posting", find: "Discover campaigns", payouts: "Posts and payouts" }[name] || b.childNodes[1].textContent;
+  b.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (location.hash.slice(1) !== name) { history.replaceState(null, "", "#" + name); scrollTo(0, 0); }
 }
 $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) selectTab(b.dataset.tab); });
 if (location.hash.slice(1)) selectTab(location.hash.slice(1));
+addEventListener("hashchange", () => selectTab(location.hash.slice(1) || "home"));
 
 /* ---------- live updates ---------- */
 let pending = null;
@@ -914,10 +980,11 @@ function connect() {
   const es = new EventSource("/events/stream");
   es.onopen = () => { $("#live").classList.add("live-on"); $("#livetxt").textContent = "Live"; };
   es.onerror = () => { $("#live").classList.remove("live-on"); $("#livetxt").textContent = "Reconnecting…"; };
-  es.onmessage = () => { clearTimeout(pending); pending = setTimeout(() => { if (!$("#dlg").open && !$("#formDlg").open && !$("#postDlg").open) refresh(); }, 600); };
+  es.onmessage = () => { clearTimeout(pending); pending = setTimeout(refresh, 500); };
 }
-setInterval(() => { if (!$("#dlg").open) renderFeed(); }, 60000);   // keep "x min ago" fresh
-refresh(); connect();
+setInterval(() => { if (S && !document.hidden) refresh(); }, 30000);            // countdowns and "x min ago" stay right
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+refresh().catch(() => {}); connect();
 </script>
 </body>
 </html>
