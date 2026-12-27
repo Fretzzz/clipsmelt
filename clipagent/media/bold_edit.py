@@ -6,8 +6,7 @@ and renders it with the skill's pinned HyperFrames (`scripts/hf.py`).
 
 Layout (1080x1920, stream footage in the square fit: picture spans y 420-1500):
   - campaign's required on-screen text: a pill at the top of the safe zone (y 250)
-  - kinetic lowercase captions, word by word, in the top band above the faces (y 338-560),
-    one yellow punch word now and then (brand words always), everything above y 1470
+  - one caption word at a time, always centred on the same spot in the lower middle (captions.CAPTION_Y)
 """
 from __future__ import annotations
 
@@ -29,9 +28,8 @@ YEL = "#FAE67A"
 BOLD_F = "contrast(1.07) saturate(.9) brightness(.97)"      # looks.md: bold grade
 SFX_LEN = {"whoosh-short": .57, "pop": .72}
 SFX_GAIN = 0.75                                             # SKILL.md hard rule 4
-# Captions live in the top band, under the campaign tag: IRL selfie streams put the face in the
-# lower half of the square, and the skill's hard rule is never to cover the face.
-# One row only: the clean band between the tag (ends ~y 310) and the stream's own banner (~y 437).
+# Multi-word rows (campaign rule caption_words > 1): one row in the top band, between the campaign tag (ends ~y 310)
+# and the stream's own banner (~y 437).
 MAX_ROWS = 1
 ROW_TOP = (334,)
 PUNCH_TOP = (318,)
@@ -41,8 +39,9 @@ WORD_PX = 96                                                # one-word captions 
 STROKE_PX = 16                                              # paint-order:stroke -> ~8px visible outline
 BOX_PX = 56                                                 # "box" style (brief: black text on a white box)
 BOX_FONT = "'Montserrat',sans-serif"                     # TikTok Sans once its font file is installed
-HOOK_ZONE = (35, 222, 1045, 470)                            # hook title box, top of the Reels safe zone
-HOOK_LOW = (35, 1234, 970, 1400)                            # title spot when the price box is on top: between card and current bid
+TITLE_TOP = 250                                             # campaign title box, top of the Reels safe zone
+TITLE_LOW = 1246                                            # when the price box is on top: between the caption and the current bid
+TITLE_ABOVE_CARD = 150                                      # when the price box is at the bottom (brief: no title on the card)
 OPEN_TITLE_S = 3.2                                          # how long the opening title stays
 PUNCH_GAP = 2.5                                             # seconds between punch words
 STOP = set("""a an the and or but so to of in on at for with from by is are was were be been am i you he she it we
@@ -149,26 +148,20 @@ def layout(words: list[dict], brand: set[str], words_per_caption: int = 1) -> li
     return groups
 
 
-def _one_word(groups: list[list[Row]], dur: float, spots: list | None,
-              box: bool = False) -> tuple[list[str], list[str], list[float]]:
+def _one_word(groups: list[list[Row]], dur: float, box: bool = False, y: int = captions.CAPTION_Y) -> tuple[list[str], list[str], list[float]]:
     """Reference look: one heavy white uppercase word with a black outline, on every spoken word,
-    placed per stretch where it does not cover the subject (see placement.py)."""
+    always in the same place."""
     body, tw, punches = [], [], []
     for g, rows in enumerate(groups):
         w = rows[0].words[0]
         a = w["s"]
         nxt = groups[g + 1][0].words[0]["s"] if g + 1 < len(groups) else dur
         b = min(nxt, w["e"] + 0.25)
-        x, y = (540, 1150)
-        if spots:                          # where the word spends most of its time on screen
-            mid = (a + b) / 2
-            sp = next((s for s in spots if s.t0 <= mid < s.t1), spots[-1])
-            x, y = sp.x, sp.y
         if box:
             cls, text = "bw", w["t"]
         else:
             cls, text = ("ow pw" if rows[0].punch else "ow"), w["t"].upper()
-        body.append(f'<div id="g{g}" class="grp1" style="left:{x}px;top:{y}px"><span id="w{g}" class="{cls}">'
+        body.append(f'<div id="g{g}" class="grp1" style="left:{captions.CAPTION_X}px;top:{y}px"><span id="w{g}" class="{cls}">'
                     f'{html.escape(text)}</span></div>')
         tw.append(f"gsap.set('#g{g}',{{autoAlpha:0}});")
         tw.append(f"tl.set('#g{g}',{{autoAlpha:1}},{a:.3f});")
@@ -181,7 +174,7 @@ def _one_word(groups: list[list[Row]], dur: float, spots: list | None,
 
 
 def compose(words: list[dict], dur: float, rules: dict, safe: bool = False,
-            spots: list | None = None, hook_top: int = 250) -> tuple[str, list[float]]:
+            hook_top: int = TITLE_TOP, caption_y: int = captions.CAPTION_Y) -> tuple[str, list[float]]:
     """-> (index.html, punch times)."""
     brand = {re.sub(r"[^a-z0-9]", "", h.lower()) for h in rules.get("required_hashtags") or []}
     brand |= {re.sub(r"[^a-z0-9]", "", b.lower()) for b in rules.get("brand_words") or []}
@@ -191,7 +184,7 @@ def compose(words: list[dict], dur: float, rules: dict, safe: bool = False,
     linger = 1.2
     body, tw, punches = [], [], []
     if per <= 1:
-        body, tw, punches = _one_word(groups, dur, spots, box=box)
+        body, tw, punches = _one_word(groups, dur, box=box, y=caption_y)
         groups = []
     for g, rows in enumerate(groups):
         a = rows[0].words[0]["s"]
@@ -324,10 +317,9 @@ SAFE_GUIDE = ('<div style="position:absolute;inset:0;z-index:99;pointer-events:n
 
 
 def build_project(proj: Path, base: Path, words: list[dict], start: float, end: float, rules: dict,
-                  safe: bool = False, content: tuple[int, int, int, int] | None = None,
-                  prefer_y: float | None = None, stacked: list[tuple] | None = None) -> dict:
-    """Write a HyperFrames project for one clip. `words` are transcript words in source time. `stacked` are
-    the stretches (seconds into this video) with the app panel on top: words stay off the prize and its value there."""
+                  safe: bool = False, seam_y: float | None = None) -> dict:
+    """Write a HyperFrames project for one clip. `words` are transcript words in source time. `seam_y` is where
+    the app panel meets the footage in stacked clips; the opening title goes there."""
     tpl = SKILL_DIR / "assets" / "template"
     (proj / "assets").mkdir(parents=True, exist_ok=True)
     for name in ("hyperframes.json", "package.json"):
@@ -337,64 +329,23 @@ def build_project(proj: Path, base: Path, words: list[dict], start: float, end: 
     shutil.copyfile(base, proj / "assets" / "aroll.mp4")
     dur = end - start
     ws = _clean(words, start, end, rules.get("mask_profanity", True))
-    spots = None
-    hook_top = 250
-    title_zone = HOOK_ZONE
-    box = rules.get("caption_style") == "box"
-    opener = None                    # the opening title's box; words avoid it only while it is up
-    if not box and rules.get("open_title") and rules.get("_hook"):
+    hook_top, caption_y = TITLE_TOP, captions.CAPTION_Y
+    if rules.get("caption_style") == "box":
+        pb = price_box_rects(base)                   # brief: never cover the green price box
+        if pb:
+            hook_top = TITLE_LOW if pb[0][1] < 470 else TITLE_ABOVE_CARD
+            if pb[0][1] < caption_y + BOX_PX and pb[0][3] > caption_y - BOX_PX:
+                caption_y = pb[0][1] - BOX_PX        # box right on the caption spot: the whole clip's captions sit above it
+    elif rules.get("open_title") and rules.get("_hook"):
         from . import placement
         w, h = title_size(rules["_hook"])
         # stacked clips: on the seam, below the card and its price and above the lower face. The face finder
         # misses people in hats and glasses, so a fixed spot is safer there.
-        y = int(prefer_y) - 30 if prefer_y is not None else placement.plan_title(base, OPEN_TITLE_S, w, h)
+        y = int(seam_y) - 30 if seam_y is not None else placement.plan_title(base, OPEN_TITLE_S, w, h)
         hook_top = y - h // 2
-        opener = (540 - w // 2, hook_top - 10, 540 + w // 2, hook_top + h + 10)
-    if int(rules.get("caption_words", 1)) <= 1:
-        from . import placement
-        n = len(rules.get("required_on_screen_text") or [])
-        forbid = [(35, 240, 1045, 250 + 70 * n + 10)] if n else []
-        if box:
-            pb = price_box_rects(base)               # brief: never cover the green price box
-            forbid += pb
-            on_top = bool(pb) and pb[0][1] < HOOK_ZONE[3]        # box where the title normally goes: title moves low
-            if on_top:
-                hook_top = HOOK_LOW[1] + 12
-            elif pb:                                             # brief: no text on the card, so the title sits above it
-                hook_top, title_zone = 150, (35, 130, 1045, 330)
-            if rules.get("_hook"):
-                forbid.append(HOOK_LOW if on_top else title_zone)
-            if pb and prefer_y is None:              # sit on the price box's edge that faces the card
-                prefer_y = pb[0][3] + 18 if on_top else max(560, pb[0][1] - 18)
-        intervals = []
-        for i, w in enumerate(ws):
-            nxt = ws[i + 1]["s"] if i + 1 < len(ws) else dur
-            if box:
-                width = int(len(w["t"]) * BOX_PX * 0.62) + 44
-            else:
-                px = WORD_PX + (12 if w["t"].startswith("$") else 0)
-                width = int(len(w["t"]) * px * 0.72) + 2 * STROKE_PX
-            intervals.append((w["s"], min(nxt, w["e"] + 0.25), width))
-        if box and pb:
-            # A card often fills the frame, so there is no "clear" spot to plan for: hold every word on one
-            # line touching the top of the price box, where at most the card's bottom edge is behind it.
-            spots = [placement.Spot(a, b, 540, prefer_y) for a, b, _ in intervals]
-        else:
-            in_stack = lambda a, b: any(a < q and b > p for p, q in stacked or [])
-            planned = [(a, b, wd, ([opener] if opener and a < OPEN_TITLE_S + .2 else [])
-                        + (list(PRIZE) if in_stack(a, b) else [])) for a, b, wd in intervals]
-            spots = placement.plan_words(base, planned, dur, forbid, content=content, prefer_y=prefer_y,
-                                         also_y=[PRIZE_GAP_Y] if stacked else None)
-    page, punches = compose(ws, dur, rules, safe=safe, spots=spots, hook_top=hook_top)
+    page, punches = compose(ws, dur, rules, safe=safe, hook_top=hook_top, caption_y=caption_y)
     (proj / "index.html").write_text(page, encoding="utf-8", newline="\n")
-    return {"duration": dur, "words": len(ws), "punches": [round(p, 2) for p in punches],
-            "caption_spots": [(round(s.t0, 1), s.x, s.y) for s in spots or []]}
-
-
-# Stacked clips, app panel on top: the won card with its label, and the total value under it. The line
-# between the two is free (only the small words "Total Value" are there).
-PRIZE = ((240, 0, 840, 645), (300, 799, 780, 845))
-PRIZE_GAP_Y = 722
+    return {"duration": dur, "words": len(ws), "punches": [round(p, 2) for p in punches]}
 
 
 def title_size(text: str) -> tuple[int, int]:

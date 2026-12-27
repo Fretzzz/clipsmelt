@@ -52,7 +52,7 @@ flowchart LR
 | 🔎 **Finds the moments** | Transcribes with Whisper, then scores windows by what is said and how loud it gets |
 | ✂️ **Edits for the feed** | Best 1.5 seconds first, a short title with the stakes, 9:16 framing and levelled sound |
 | 🤫 **Cuts the silences** | Only the parts where somebody talks or reacts stay in, with captions kept in time |
-| 💬 **Captions every word** | One word at a time, placed away from faces, cards and prices |
+| 💬 **Captions every word** | One word at a time, always in the same spot in the lower middle |
 | ✅ **Checks the rules** | Length, required tags, banned topics, repeats and loudness, before anything can go out |
 | 📅 **Posts at peak hours** | Only in the hours each platform is expected to get the most views, with daily limits and gaps between posts |
 | 🤖 **Autopilot** | Optional, chosen per campaign: approved clips are edited, posted and submitted with no more clicks |

@@ -73,21 +73,15 @@ def chunk_words(words: list[dict], max_words: int = 4, max_gap: float = 0.6,
 
 
 WORD_SIZE = 92
-
-
-def _spot(spots: list | None, t: float) -> tuple[int, int]:
-    if not spots:
-        return 540, 1150
-    for sp in spots:
-        if sp.t0 <= t < sp.t1:
-            return sp.x, sp.y
-    return spots[-1].x, spots[-1].y
+# Every caption word is centred here in every clip (1080x1920), whatever is behind it: the lower middle, just above
+# the low title and above the app's price box when that sits at the bottom.
+CAPTION_X, CAPTION_Y = 540, 1180
 
 
 def build(words: list[dict], clip_start: float, clip_end: float, path: Path, *,
           font: str = "Arial", size: int = 86, accent: str = "#FFD400", margin_v: int = 560,
           uppercase: bool = True, mask_profanity: bool = True, overlays: list[str] | None = None,
-          watermark: str = "", words_per_caption: int = 1, spots: list | None = None) -> Path:
+          watermark: str = "", words_per_caption: int = 1) -> Path:
     """Write an .ass file; times are relative to clip_start."""
     inside = [w for w in words if w["e"] > clip_start and w["s"] < clip_end]
     lines = [HEADER.format(font=font, size=size, margin_v=margin_v)]
@@ -110,9 +104,8 @@ def build(words: list[dict], clip_start: float, clip_end: float, path: Path, *,
             end = min(end, clip_end) - clip_start
             if end <= start:
                 continue
-            if len(tokens) == 1:   # one word at a time, at the spot that keeps clear of the subject
-                x, y = _spot(spots, (start + end) / 2)
-                text = f"{{\\pos({x},{y})\\fscx112\\fscy112\\t(0,70,\\fscx100\\fscy100)}}{tokens[0]}"
+            if len(tokens) == 1:   # one word at a time, always in the same place
+                text = f"{{\\pos({CAPTION_X},{CAPTION_Y})\\fscx112\\fscy112\\t(0,70,\\fscx100\\fscy100)}}{tokens[0]}"
                 lines.append(f"Dialogue: 0,{ts(start)},{ts(end)},Word,,0,0,0,,{text}\n")
                 continue
             else:

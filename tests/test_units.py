@@ -215,30 +215,6 @@ def test_bold_edit_one_word_groups():
     assert [g[0].punch for g in groups][3] is True
 
 
-def test_caption_placement_avoids_the_subject(tmp_path, monkeypatch):
-    """A bright skin-tone 'face' fills the lower-middle: the caption must go somewhere else, inside the safe zone."""
-    import numpy as np
-    from clipagent.media import placement as P
-    frames = np.full((6, P.SH, P.SW, 3), 30, np.uint8)
-    y0, y1 = int(900 * P.SH / P.H), int(1500 * P.SH / P.H)
-    frames[:, y0:y1, 30:105] = (205, 150, 120)                       # skin tone
-    frames[:, y0:y1:2, 30:105] = (120, 80, 60)                       # with detail, so it reads as sharp
-    monkeypatch.setattr(P, "_frames", lambda *a, **k: frames)
-    spots = P.plan(None, 3.0)
-    for s in spots:
-        assert not (900 - P.BOX_H / 2 < s.y < 1500 + P.BOX_H / 2 and abs(s.x - 540) < 300)
-        assert P.SAFE_TOP <= s.y - P.BOX_H / 2 and s.y + P.BOX_H / 2 <= P.SAFE_BOTTOM
-
-
-def test_caption_placement_uses_blurred_band(tmp_path, monkeypatch):
-    import numpy as np
-    from clipagent.media import placement as P
-    frames = np.random.default_rng(1).integers(0, 255, (6, P.SH, P.SW, 3)).astype(np.uint8)   # busy everywhere
-    monkeypatch.setattr(P, "_frames", lambda *a, **k: frames)
-    (s,) = P.plan(None, 3.0, content=(0, 420, 1080, 1500))
-    assert s.y + P.BOX_H / 2 <= 420 or s.y - P.BOX_H / 2 >= 1500
-
-
 def test_a_limit_you_choose_replaces_the_warm_up(session):
     a = accounts.add_account(session, "youtube", "chosen", has_posting_history=True)
     assert accounts.effective_cap(a) == 1

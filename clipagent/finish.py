@@ -111,22 +111,16 @@ def render_job(job: dict, log=print) -> dict:
                      pr.width or 1920, pr.height or 1080, rules, pr.has_audio,
                      burn_captions=False, out_name="base.mp4")
     path, words, end = base.path, job["words"], job["end"]
-    stacked = list(rf.segments or ([(0.0, end - job["start"])] if rf.mode == "stack" else []))
     teaser, cut_s = job.get("teaser"), 0.0
     if rules.get("cut_silence", True) and pr.has_audio:
-        path, words, end, stacked, teaser, cut_s = tighten.apply(path, words, job["start"], end, job.get("min_len", 0) + .5, stacked, teaser)
+        path, words, end, _, teaser, cut_s = tighten.apply(path, words, job["start"], end, job.get("min_len", 0) + .5, teaser=teaser)
     if rules.get("cold_open"):
         t = teaser
         t = cold_open.pick(path, end - job["start"]) if t is None else t
         path, words, end, cold = cold_open.apply(path, words, job["start"], end, job.get("max_len", 60), t)
         rules = {**rules, "_cold_open_s": cold}
-        if cold:                                   # the same moments, on the new video's clock
-            stacked = [(max(a, t) - t, min(b, t + cold) - t) for a, b in stacked if a < t + cold and b > t] \
-                + [(a + cold, b + cold) for a, b in stacked]
     info = be.build_project(proj, path, words, job["start"], end, rules,
-                            content=rd.content_rect(rf, pr.width or 1920, pr.height or 1080),
-                            prefer_y=rd.OUT_H // 2 if rf.mode == "stack" else None,
-                            stacked=stacked)
+                            seam_y=rd.OUT_H // 2 if rf.mode == "stack" else None)
     final = out_dir / "final.mp4"
     be.render(proj, final, log=lambda *_: None)
     rd.level(final)

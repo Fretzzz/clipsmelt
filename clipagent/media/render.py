@@ -74,16 +74,6 @@ def video_filter(rf: Reframe, src_w: int, src_h: int, subs: str | None) -> str:
     return f"{chain},fps={FPS}" + (f",subtitles={subs}" if subs else "") + "[v]"
 
 
-def content_rect(rf: Reframe, src_w: int, src_h: int) -> tuple[int, int, int, int]:
-    """Where the sharp picture sits in the 1080x1920 frame (the rest is blurred fill)."""
-    if rf.mode == "square":
-        return (0, (OUT_H - OUT_W) // 2, OUT_W, (OUT_H + OUT_W) // 2)
-    if rf.mode == "blurfit" and src_w:
-        h = int(OUT_W * src_h / src_w)
-        return (0, (OUT_H - h) // 2, OUT_W, (OUT_H + h) // 2)
-    return (0, 0, OUT_W, OUT_H)
-
-
 def render(src: Path, start: float, end: float, words: list[dict], out_dir: Path, rf: Reframe,
            src_w: int, src_h: int, rules: dict, has_audio: bool = True, burn_captions: bool = True,
            out_name: str = "clip.mp4") -> RenderResult:
@@ -93,21 +83,13 @@ def render(src: Path, start: float, end: float, words: list[dict], out_dir: Path
     overlays = list(rules.get("required_on_screen_text") or [])
     dur = end - start
     cut = ["-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(src.resolve())]
-    spots = None
-    if burn_captions and int(rules.get("caption_words", 1)) <= 1:
-        from . import placement
-        forbid = [(35, 140, 1045, 150 + 70 * len(overlays) + 20)] if overlays else []
-        spots = placement.plan(None, dur, forbid, inp=cut, filter_complex=video_filter(rf, src_w, src_h, None),
-                               content=content_rect(rf, src_w, src_h),
-                               prefer_y=OUT_H // 2 if rf.mode == "stack" else None,
-                               breaks=[t for seg in rf.segments for t in seg])
     if burn_captions:
         captions.build(words, start, end, out_dir / "captions.ass",
                        font=rules.get("caption_font", "Arial"),
                        accent=rules.get("caption_accent", "#FFD400"),
                        mask_profanity=rules.get("mask_profanity", True),
                        overlays=overlays, watermark=rules.get("watermark", ""),
-                       words_per_caption=int(rules.get("caption_words", 1)), spots=spots)
+                       words_per_caption=int(rules.get("caption_words", 1)))
 
     measured: dict = {}
     af: list[str] = []

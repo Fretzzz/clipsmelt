@@ -32,7 +32,6 @@ def test_stack_filter_switches_between_layouts():
     rf = reframe.Reframe("stack", segments=((1.0, 4.5), (8.0, 9.0)))
     vf = render.video_filter(rf, 3840, 2160, None)
     assert "vstack" in vf and "between(t,1.000,4.500)+between(t,8.000,9.000)" in vf and vf.endswith("[v]")
-    assert render.content_rect(rf, 3840, 2160) == (0, 0, 1080, 1920)
     plain = render.video_filter(reframe.Reframe("stack"), 3840, 2160, None)
     assert "vstack" not in plain
 
