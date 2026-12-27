@@ -495,6 +495,24 @@ def clip_words_cmd(cid: str, spec: str) -> None:
         click.echo(f"{short(clip.id)}: {len(words)} words")
 
 
+@clip.command("refinish")
+@click.argument("cids", nargs=-1, required=True)
+def clip_refinish(cids) -> None:
+    """Redo the final edit of approved clips that aren't queued or posted yet. Takes minutes per clip."""
+    from . import finish
+    ids = []
+    with session_scope() as s:
+        for cid in cids:
+            c = resolve(s, Clip, cid)
+            try:
+                finish.again(s, c)
+            except ValueError as e:
+                raise click.ClickException(f"{short(c.id)}: {e}") from None
+            ids.append(c.id)
+    for i in ids:
+        finish.finish_clip(i, click.echo)
+
+
 @clip.command("version")
 @click.argument("cid")
 @click.argument("platform", type=click.Choice(["youtube", "instagram"]))

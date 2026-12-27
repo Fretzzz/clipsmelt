@@ -51,6 +51,7 @@ flowchart LR
 |---|---|
 | 🔎 **Finds the moments** | Transcribes with Whisper, then scores windows by what is said and how loud it gets |
 | ✂️ **Edits for the feed** | Best 1.5 seconds first, a short title with the stakes, 9:16 framing and levelled sound |
+| 🤫 **Cuts the silences** | Only the parts where somebody talks or reacts stay in, with captions kept in time |
 | 💬 **Captions every word** | One word at a time, placed away from faces, cards and prices |
 | ✅ **Checks the rules** | Length, required tags, banned topics, repeats and loudness, before anything can go out |
 | 📅 **Posts on a schedule** | Daily limits, gaps between posts and the hours your audience is awake |

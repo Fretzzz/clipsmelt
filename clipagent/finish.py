@@ -25,8 +25,9 @@ from .media import bold_edit as be
 from .media import cold_open
 from .media import ffmpeg as ff
 from .media import render as rd
+from .media import tighten
 from .media import reframe as rf_mod
-from .models import Campaign, Clip, ClipCandidate, SourceAsset
+from .models import Campaign, Clip, ClipCandidate, Post, SourceAsset
 from .policy import is_halted
 from .storage import storage
 from .transitions import transition
@@ -93,6 +94,7 @@ def claim(clip_id: uuid.UUID) -> dict | None:
         st = storage()
         return {"clip_id": clip.id, "src": st.path(asset.storage_key), "start": cand.start_s, "end": cand.end_s,
                 "words": clip_words(cand, t, camp.rules_json), "max_len": float(camp.max_len_s or 60),
+                "min_len": float(camp.min_len_s or 0),
                 "teaser": (cand.scores or {}).get("teaser"),
                 "rules": {**(camp.rules_json or {}), "_hook": clip.title or ""},
                 "out_dir": st.dir(f"clips/{clip.id}")}
@@ -110,8 +112,11 @@ def render_job(job: dict, log=print) -> dict:
                      burn_captions=False, out_name="base.mp4")
     path, words, end = base.path, job["words"], job["end"]
     stacked = list(rf.segments or ([(0.0, end - job["start"])] if rf.mode == "stack" else []))
+    teaser, cut_s = job.get("teaser"), 0.0
+    if rules.get("cut_silence", True) and pr.has_audio:
+        path, words, end, stacked, teaser, cut_s = tighten.apply(path, words, job["start"], end, job.get("min_len", 0) + .5, stacked, teaser)
     if rules.get("cold_open"):
-        t = job.get("teaser")
+        t = teaser
         t = cold_open.pick(path, end - job["start"]) if t is None else t
         path, words, end, cold = cold_open.apply(path, words, job["start"], end, job.get("max_len", 60), t)
         rules = {**rules, "_cold_open_s": cold}
@@ -125,7 +130,7 @@ def render_job(job: dict, log=print) -> dict:
     final = out_dir / "final.mp4"
     be.render(proj, final, log=lambda *_: None)
     rd.thumbnail(final, out_dir / "thumb.jpg", at=min(1.5, info["duration"] / 2))
-    return {"path": final, "secs": round(time.time() - t0), "punches": info["punches"]}
+    return {"path": final, "secs": round(time.time() - t0), "punches": info["punches"], "cut_s": round(cut_s, 1)}
 
 
 def complete(clip_id: uuid.UUID, result: dict | None, error: str | None, log=print) -> str | None:
@@ -138,7 +143,7 @@ def complete(clip_id: uuid.UUID, result: dict | None, error: str | None, log=pri
             clip.render_key = st.key_for(result["path"])
             clip.duration_s = ff.probe(result["path"]).duration
             _set_finish(clip, status="done", key=clip.render_key, secs=result["secs"],
-                        punches=result["punches"], finished_at=_now().isoformat())
+                        punches=result["punches"], cut_s=result.get("cut_s"), finished_at=_now().isoformat())
             target = _after(s, clip, "worker:finish", True, "final edit applied (bold look)")
             log(f"  finished {clip.id} in {result['secs']}s -> {target}")
         else:
@@ -161,6 +166,17 @@ def finish_clip(clip_id: uuid.UUID, log=print) -> str | None:
         except Exception as e:  # noqa: BLE001
             return complete(clip_id, None, str(e), log)
         return complete(clip_id, result, None, log)
+
+
+def again(s, clip: Clip, actor: str = "operator") -> None:
+    """Redo the final edit, e.g. after the editing rules changed, or one that was cut off by a restart. Not once it's queued or posted."""
+    if s.scalars(select(Post.id).where(Post.clip_id == clip.id, Post.mode != "dry_run", Post.status != "CANCELLED")).first():
+        raise ValueError("this clip is in the posting queue or already posted")
+    if clip.state == "READY_MANUAL":
+        transition(s, clip, "FINISHING", actor, reason="final edit again")
+    elif clip.state != "FINISHING":
+        raise ValueError(f"clip is {clip.state.replace('_', ' ').lower()}, not approved yet")
+    _set_finish(clip, status="waiting")
 
 
 def pending(limit: int = 2) -> list[uuid.UUID]:

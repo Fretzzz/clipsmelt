@@ -15,6 +15,7 @@ from .media import ffmpeg as ff
 from .media import qa as qa_mod
 from .media import render as rd
 from .media import reframe as rf_mod
+from .media import tighten
 from .media import transcribe as tr
 from .models import Campaign, Clip, ClipCandidate, SourceAsset, utcnow
 from .retry import MAX_ATTEMPTS
@@ -153,8 +154,15 @@ def render_clip(s: Session, clip: Clip, log=print, force_reframe: str | None = N
         else:
             rf = rf_mod.for_rules(src, cand.start_s, cand.end_s, pr.width, pr.height, camp.rules_json or {})
         out_dir = st.dir(f"clips/{clip.id}")
-        res = rd.render(src, cand.start_s, cand.end_s, clip_words(cand, t, camp.rules_json), out_dir, rf,
+        words = clip_words(cand, t, camp.rules_json)
+        res = rd.render(src, cand.start_s, cand.end_s, words, out_dir, rf,
                         pr.width or 1920, pr.height or 1080, camp.rules_json or {}, pr.has_audio)
+        if (camp.rules_json or {}).get("cut_silence", True) and pr.has_audio:      # the final edit makes the same cuts
+            res.path, *_, gone = tighten.apply(res.path, words, cand.start_s, cand.end_s, float(camp.min_len_s or 0) + .5,
+                                               teaser=(cand.scores or {}).get("teaser"))
+            if gone:
+                res.duration = ff.probe(res.path).duration
+                log(f"  cut {gone:.1f}s of silence")
         rd.thumbnail(res.path, out_dir / "thumb.jpg", at=min(1.5, res.duration / 2))
         clip.render_key = st.key_for(res.path)
         clip.duration_s = res.duration

@@ -25,7 +25,7 @@ CLIP: dict[str, set[str]] = {
     # final edit (video-edit skill, bold look) after approval; L2+ goes back to the inbox to preview the finished file
     "FINISHING": {"READY_MANUAL", "AWAITING_APPROVAL", "DISCARDED"},
     # L1: approved clips are handed to the operator to post by hand
-    "READY_MANUAL": {"PUBLISHED", "DISCARDED", "PUBLISHING"},   # PUBLISHING: you pressed Post in the dashboard
+    "READY_MANUAL": {"PUBLISHED", "DISCARDED", "PUBLISHING", "FINISHING"},   # PUBLISHING: you pressed Post in the dashboard
     "SCHEDULED": {"PUBLISHING", "NEEDS_HUMAN", "DISCARDED"},
     "PUBLISHING": {"PUBLISHED", "PUBLISH_FAILED"},
     "PUBLISH_FAILED": {"SCHEDULED", "NEEDS_HUMAN", "READY_MANUAL"},
