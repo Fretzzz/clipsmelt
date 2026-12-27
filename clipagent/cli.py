@@ -389,10 +389,18 @@ def run(every: int) -> None:
 
 @main.command()
 @click.option("--every", default=60, show_default=True, help="Seconds between checks.")
-def poster(every: int) -> None:
+@click.option("--power-off", is_flag=True, help="Turn the PC off once the night's last post is up and submitted (Windows).")
+def poster(every: int, power_off: bool) -> None:
     """Post the clips you queued, keep tokens fresh and back up the database (Ctrl+C to stop)."""
+    from . import poweroff
     from .posting import run_forever
-    run_forever(every, click.echo)
+    if power_off:
+        try:
+            poweroff.check_supported()
+        except RuntimeError as e:
+            raise click.ClickException(str(e)) from None
+        click.echo("the PC turns off after the night's last post")
+    run_forever(every, click.echo, power_off)
 
 
 @main.command("queue")

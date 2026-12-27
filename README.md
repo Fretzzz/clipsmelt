@@ -102,7 +102,7 @@ fine; with a real account, do each task before you tick it off.
 |---|---|
 | `agent serve` | Opens the dashboard |
 | `agent run` | Keeps finding, editing and checking clips |
-| `agent poster` | Posts the queue and keeps logins fresh |
+| `agent poster` | Posts the queue and keeps logins fresh. With `--power-off` it turns a Windows PC off after the night's last post |
 | `agent status` | Shows what's waiting, posted and earning |
 | `agent halt` / `agent resume` | Stops everything / starts again |
 

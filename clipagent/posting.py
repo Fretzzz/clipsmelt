@@ -299,12 +299,16 @@ def last_beat(s: Session) -> datetime | None:
     return datetime.fromisoformat(f.value["at"]) if f else None
 
 
-def run_forever(every: int = 60, log=print) -> None:
-    from . import autopilot, cr_submit
+def run_forever(every: int = 60, log=print, power_off: bool = False) -> None:
+    from . import autopilot, cr_submit, poweroff
     from .backup import backup_if_due
     daily = 0.0
+    steps = [beat, lambda: run_once(log=log), lambda: cr_submit.run_due(log=log), lambda: autopilot.step(log=log)]
+    if power_off:
+        night = poweroff.PowerOff()
+        steps.append(lambda: night.step(log=log))
     while True:
-        for step in (beat, lambda: run_once(log=log), lambda: cr_submit.run_due(log=log), lambda: autopilot.step(log=log)):
+        for step in steps:
             try:
                 step()
             except Exception as e:  # noqa: BLE001  (one bad pass must not stop the poster)
