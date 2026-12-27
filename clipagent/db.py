@@ -37,10 +37,10 @@ def _make_engine(url: str) -> Engine:
 def _add_missing_columns(eng: Engine) -> None:
     """Databases made by an older version get new nullable columns; nothing is changed or removed."""
     from sqlalchemy import inspect, text
-    have = {c["name"] for c in inspect(eng).get_columns("posts")}
-    if "caption" not in have:
-        with eng.begin() as con:
-            con.execute(text("ALTER TABLE posts ADD COLUMN caption TEXT"))
+    for table, column, kind in (("posts", "caption", "TEXT"), ("platform_accounts", "cap_chosen", "BOOLEAN")):
+        if column not in {c["name"] for c in inspect(eng).get_columns(table)}:
+            with eng.begin() as con:
+                con.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {kind}"))
 
 
 def init_engine(url: str | None = None) -> Engine:

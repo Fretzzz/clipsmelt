@@ -102,6 +102,7 @@ class PlatformAccount(Base):
     is_public: Mapped[bool] = mapped_column(Boolean, default=True)
     has_posting_history: Mapped[bool] = mapped_column(Boolean, default=False)  # skips ramp phases A and B
     daily_cap: Mapped[int] = mapped_column(Integer, default=3)
+    cap_chosen: Mapped[bool | None] = mapped_column(Boolean)      # you set daily_cap yourself: it replaces the warm-up's limit
     onboarding_started_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

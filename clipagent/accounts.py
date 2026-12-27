@@ -17,7 +17,7 @@ from .models import (
     AccountHealthSnapshot, Campaign, Clip, Incident, OnboardingTask, Operator, PlatformAccount,
     Post, Submission, utcnow,
 )
-from .policy import latest_health, posts_in_last_24h
+from .policy import PLATFORM_DAILY_CEILING, latest_health, posts_in_last_24h
 from .transitions import transition
 
 # ------------------------------------------------------------------ ramp-up (§7.2)
@@ -64,10 +64,20 @@ def ramp_phase(acct: PlatformAccount, today: date | None = None) -> tuple[int, s
 def effective_cap(acct: PlatformAccount, today: date | None = None, health: int | None = None) -> int:
     idx, _ = ramp_phase(acct, today)
     ramp = PHASES[idx][4]
-    cap = acct.daily_cap if ramp is None else min(ramp, acct.daily_cap)
+    cap = acct.daily_cap if ramp is None or acct.cap_chosen else min(ramp, acct.daily_cap)
     if acct.state == "THROTTLED":
         cap = max(0, cap - 1)
     return cap
+
+
+def choose_cap(s: Session, acct: PlatformAccount, per_day: int, actor: str = "operator") -> None:
+    """Your own daily limit, used right away instead of the warm-up's. A throttled account still gets one less."""
+    top = PLATFORM_DAILY_CEILING.get(acct.platform, 10)
+    if not 0 <= per_day <= top:
+        raise ValueError(f"pick 0 to {top} posts a day for {acct.platform}")
+    old = effective_cap(acct)
+    acct.daily_cap, acct.cap_chosen = per_day, True
+    audit.log(s, actor, "account", acct.id, "account.cap_chosen", old=old, new=per_day)
 
 
 def add_account(s: Session, platform: str, handle: str, niche: list[str] | None = None,

@@ -237,3 +237,14 @@ def test_caption_placement_uses_blurred_band(tmp_path, monkeypatch):
     monkeypatch.setattr(P, "_frames", lambda *a, **k: frames)
     (s,) = P.plan(None, 3.0, content=(0, 420, 1080, 1500))
     assert s.y + P.BOX_H / 2 <= 420 or s.y - P.BOX_H / 2 >= 1500
+
+
+def test_a_limit_you_choose_replaces_the_warm_up(session):
+    a = accounts.add_account(session, "youtube", "chosen", has_posting_history=True)
+    assert accounts.effective_cap(a) == 1
+    accounts.choose_cap(session, a, 3)
+    assert accounts.effective_cap(a) == 3
+    a.state = "THROTTLED"
+    assert accounts.effective_cap(a) == 2                # still slows down when the account is in trouble
+    with pytest.raises(ValueError):
+        accounts.choose_cap(session, a, 101)

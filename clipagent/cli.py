@@ -257,6 +257,20 @@ def account_list() -> None:
                        f"CR-verified {'yes' if a.cr_linked_verified else 'NO'} public {'yes' if a.is_public else 'NO'}")
 
 
+@account.command("cap")
+@click.argument("aid")
+@click.argument("per_day", type=int)
+def account_cap(aid: str, per_day: int) -> None:
+    """Choose how many posts a day an account gets, instead of the warm-up's limit."""
+    with session_scope() as s:
+        a = resolve(s, PlatformAccount, aid)
+        try:
+            acc_mod.choose_cap(s, a, per_day)
+        except ValueError as e:
+            raise click.ClickException(str(e))
+        click.echo(f"{a.platform}/@{a.handle}: {acc_mod.effective_cap(a)} posts a day")
+
+
 @account.command("tasks")
 @click.argument("aid")
 def account_tasks(aid: str) -> None:
