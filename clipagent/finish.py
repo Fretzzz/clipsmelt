@@ -129,8 +129,24 @@ def render_job(job: dict, log=print) -> dict:
                             stacked=stacked)
     final = out_dir / "final.mp4"
     be.render(proj, final, log=lambda *_: None)
+    level(final)
     rd.thumbnail(final, out_dir / "thumb.jpg", at=min(1.5, info["duration"] / 2))
     return {"path": final, "secs": round(time.time() - t0), "punches": info["punches"], "cut_s": round(cut_s, 1)}
+
+
+def level(video, tolerance: float = 1.0) -> float:
+    """Bring a finished video back to the target loudness, picture untouched: the final step plays one-channel sound
+    on both speakers, which makes it 3 dB louder, and added sounds can raise it too. Returns the change in dB."""
+    now = ff.loudness(video).get("integrated")
+    if now is None or now < -50 or abs(rd.TARGET_LUFS - now) <= tolerance:
+        return 0.0
+    gain = rd.TARGET_LUFS - now
+    out = video.with_name(video.stem + "_level.mp4")
+    ff.ffmpeg("-y", "-i", str(video), "-map", "0:v", "-map", "0:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+              "-af", f"volume={gain:.2f}dB" + (",alimiter=limit=0.79:attack=2:release=60:level=false" if gain > 0 else ""),
+              "-movflags", "+faststart", str(out))
+    out.replace(video)
+    return gain
 
 
 def complete(clip_id: uuid.UUID, result: dict | None, error: str | None, log=print) -> str | None:

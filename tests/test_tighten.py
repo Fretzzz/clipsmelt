@@ -79,3 +79,11 @@ def test_words_the_transcript_times_badly_keep_their_caption():
     parts = [(0.0, 2.0), (6.0, 8.0)]
     words = [{"w": "zero", "s": 1.0, "e": 1.02}, {"w": "tail", "s": 1.6, "e": 5.0}, {"w": "gone", "s": 4.0, "e": 4.4}, {"w": "back", "s": 6.5, "e": 7.0}]
     assert [w["w"] for w in t.move_words(words, parts)] == ["zero", "tail", "back"]
+
+
+def test_a_final_edit_that_came_out_too_loud_is_brought_back(tmp_path):
+    v = _video(tmp_path / "final.mp4", "gte(t,0)", 5)
+    before = ff.loudness(v)["integrated"]
+    gain = finish.level(v)
+    assert abs(before + 14) > 1 and abs(ff.loudness(v)["integrated"] + 14) < 1 and abs(gain - (-14 - before)) < .1
+    assert ff.probe(v).width == 216 and finish.level(v) == 0
