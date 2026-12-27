@@ -1,0 +1,39 @@
+{
+  "external_id": "REPLACE-with-the-id-in-the-campaign-URL",
+  "url": "https://contentrewards.com/campaigns/REPLACE",
+  "title": "REPLACE: campaign name",
+  "brand": "REPLACE",
+  "niche": "REPLACE e.g. gaming, podcasts, finance, fitness",
+  "cpm_usd": 1.0,
+  "budget_total_usd": null,
+  "budget_remaining_usd": null,
+  "burn_usd_per_day": null,
+  "creators_count": null,
+  "platforms": ["youtube", "tiktok", "instagram"],
+  "min_len_s": 15,
+  "max_len_s": 60,
+  "language": "en",
+  "requires_fan_page": false,
+  "ai_allowed": null,
+  "disclosure_required": false,
+  "deadline": null,
+  "rules": {
+    "brief": "Paste the campaign brief here.",
+    "required_hashtags": [],
+    "required_mentions": [],
+    "required_on_screen_text": [],
+    "banned_topics": [],
+    "banned_words": [],
+    "watermark": "",
+    "mask_profanity": true,
+    "caption_template": "{title}\n\n{mentions} {hashtags}"
+  },
+  "sources": [
+    {
+      "location": "REPLACE: a Drive/Dropbox/direct link or a local file path the campaign gave you",
+      "permission_basis": "campaign_provided",
+      "permission_evidence": "REPLACE: link to the brief or the quoted line that says you may clip this footage",
+      "transcript": null
+    }
+  ]
+}

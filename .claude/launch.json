@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "clip-agent-demo",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DATA_DIR=var/demo&& .venv\Scripts\agent.exe serve --port 8010"],
+      "port": 8010
+    },
+    {
+      "name": "clip-agent",
+      "runtimeExecutable": ".venv\Scripts\agent.exe",
+      "runtimeArgs": ["serve", "--port", "8000"],
+      "port": 8000
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+*
+!clipagent
+!pyproject.toml
+!README.md
+!vendor/video-edit
+**/__pycache__
+**/.git
+**/.venv
+**/.platform.json

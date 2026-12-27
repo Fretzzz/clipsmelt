@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+config.local.toml
+var/
+*.egg-info/
+.hypothesis/
+deploy/server.env
+vendor/
+
+# test video: rebuild it with scripts/make_fixture.py
+examples/fixture/*.mp4
+.claude/settings.local.json
+client_secret*.json
+*.db
+*.sqlite*
+
+# stays on this PC: campaign briefs (members only) and internal notes
+campaigns/*.json
+!campaigns/TEMPLATE.json
+campaigns/discovered/
+docs/*
+!docs/images/
+.private-words

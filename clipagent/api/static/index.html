@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Clip Agent</title>
+<style>
+  :root {
+    --bg:#0d0f13; --panel:#151920; --panel2:#1b2029; --panel3:#222834; --line:#283040;
+    --ink:#e8ebf1; --ink2:#c3c9d4; --muted:#8a93a3; --faint:#5d6676;
+    --accent:#7d9bff; --accent-ink:#0d1330; --ok:#3ecf8e; --warn:#f5b14c; --bad:#ff6b6b;
+    --ok-bg:rgba(62,207,142,.12); --warn-bg:rgba(245,177,76,.12); --bad-bg:rgba(255,107,107,.12); --acc-bg:rgba(125,155,255,.13);
+    --r:12px;
+  }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+  button { font:inherit; color:var(--ink); background:var(--panel3); border:1px solid var(--line); border-radius:8px;
+           padding:7px 13px; cursor:pointer; transition:background .15s, border-color .15s; }
+  button:hover { border-color:#3a4458; background:#28303d; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
+  button.primary:hover { background:#93acff; }
+  button.ok { background:var(--ok); color:#06281a; border-color:var(--ok); font-weight:600; }
+  button.ok:hover { background:#5ddca2; }
+  button.danger { background:transparent; color:var(--bad); border-color:rgba(255,107,107,.45); }
+  button.danger:hover { background:var(--bad-bg); }
+  button.ghost { background:transparent; border-color:transparent; color:var(--muted); }
+  button.ghost:hover { color:var(--ink); background:var(--panel3); }
+  button:disabled { opacity:.45; cursor:default; }
+  input, textarea, select { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; width:100%; }
+  textarea { min-height:110px; resize:vertical; line-height:1.45; }
+  kbd { font:11px ui-monospace,monospace; padding:1px 5px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; color:var(--muted); }
+
+  /* header */
+  header { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:12px; padding:12px 24px;
+           background:rgba(13,15,19,.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.02em; }
+  .logo { width:26px; height:26px; border-radius:7px; background:linear-gradient(135deg,#7d9bff,#b28dff); display:grid; place-items:center; color:#0d1330; font-size:14px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; background:var(--panel2); border:1px solid var(--line); color:var(--ink2); white-space:nowrap; }
+  .chip.test { background:var(--warn-bg); border-color:rgba(245,177,76,.35); color:var(--warn); }
+  .chip.live-on { color:var(--ok); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--faint); }
+  .live-on .dot { background:var(--ok); box-shadow:0 0 0 3px rgba(62,207,142,.18); }
+  .spacer { flex:1; }
+
+  main { max-width:1280px; margin:0 auto; padding:22px 24px 80px; }
+  .halted { display:none; margin-bottom:16px; padding:12px 16px; border-radius:var(--r); background:var(--bad-bg); border:1px solid rgba(255,107,107,.4); color:#ffb3b3; }
+
+  /* next step */
+  .next { display:flex; align-items:center; gap:18px; padding:20px 22px; border-radius:16px; margin-bottom:18px;
+          background:linear-gradient(135deg, rgba(125,155,255,.16), rgba(178,141,255,.08)); border:1px solid rgba(125,155,255,.3); }
+  .next .icon { font-size:28px; width:52px; height:52px; border-radius:14px; display:grid; place-items:center; background:rgba(125,155,255,.18); flex:none; }
+  .next h2 { margin:0; font-size:19px; }
+  .next p { margin:3px 0 0; color:var(--ink2); }
+  .next.calm { background:var(--panel); border-color:var(--line); }
+  .next.calm .icon { background:var(--panel3); }
+
+  /* stats */
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:22px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; }
+  .stat b { display:block; font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .stat small { display:block; color:var(--faint); font-size:12px; margin-top:2px; }
+
+  /* tabs */
+  nav.tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; overflow-x:auto; scrollbar-width:none; }
+  nav.tabs::-webkit-scrollbar { display:none; }
+  nav.tabs button { background:none; border:none; border-bottom:2px solid transparent; border-radius:0; padding:10px 14px; color:var(--muted); white-space:nowrap; }
+  nav.tabs button:hover { color:var(--ink); background:none; }
+  nav.tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--accent); }
+  .badge { display:inline-block; min-width:20px; padding:0 6px; margin-left:6px; border-radius:999px; font-size:11px; line-height:18px; text-align:center; background:var(--panel3); color:var(--ink2); }
+  .badge.hot { background:var(--accent); color:var(--accent-ink); font-weight:700; }
+  .panel { display:none; } .panel.on { display:block; }
+  .sub { color:var(--muted); margin:-6px 0 16px; }
+
+  /* clip grid */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px; }
+  .clip { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; cursor:pointer; transition:transform .12s, border-color .12s; }
+  .clip:hover { transform:translateY(-2px); border-color:#3a4458; }
+  .thumb { position:relative; aspect-ratio:9/16; background:#000 center/cover no-repeat; }
+  .thumb .dur { position:absolute; right:8px; bottom:8px; font-size:12px; padding:2px 7px; border-radius:6px; background:rgba(0,0,0,.7); }
+  .thumb .score { position:absolute; left:8px; top:8px; font-size:11px; padding:2px 7px; border-radius:6px; background:rgba(0,0,0,.7); }
+  .thumb .play { position:absolute; inset:0; display:grid; place-items:center; opacity:0; transition:opacity .15s; font-size:38px; text-shadow:0 2px 12px #000; }
+  .clip:hover .play { opacity:1; }
+  .clip .meta { padding:10px 12px 12px; }
+  .clip .t { font-size:13px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .clip .c { color:var(--muted); font-size:12px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .empty { text-align:center; padding:48px 20px; color:var(--muted); background:var(--panel); border:1px dashed var(--line); border-radius:var(--r); }
+  .empty .e { font-size:30px; margin-bottom:6px; }
+
+  /* ready to post */
+  .ready { display:grid; grid-template-columns:120px 1fr; gap:16px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px; margin-bottom:12px; }
+  .ready .thumb { border-radius:8px; }
+  .ready .steps { display:grid; gap:10px; }
+  .step { display:flex; gap:10px; align-items:flex-start; }
+  .step .n { flex:none; width:22px; height:22px; border-radius:50%; background:var(--panel3); color:var(--ink2); font-size:12px; display:grid; place-items:center; margin-top:4px; }
+  .step .body { flex:1; min-width:0; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .note { font-size:12px; color:var(--warn); }
+  .findbar { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; } .findbar input { flex:1; min-width:260px; }
+  .fit { flex:none; width:54px; height:54px; border-radius:12px; display:grid; place-items:center; align-content:center; background:var(--panel3); }
+  .fit b { font-size:20px; line-height:1; } .fit span { font-size:10px; color:var(--muted); }
+  .fit.ok { background:var(--ok-bg); color:var(--ok); } .fit.warn { background:var(--warn-bg); color:var(--warn); } .fit.bad { background:var(--bad-bg); color:var(--bad); }
+  ul.why { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:3px; font-size:12.5px; }
+  ul.why .yes { color:var(--ink2); } ul.why .yes::first-letter { color:var(--ok); } ul.why .meh { color:var(--warn); } ul.why .no { color:var(--bad); }
+  .ready.finishing { border-color:rgba(125,155,255,.35); background:linear-gradient(90deg,var(--acc-bg),var(--panel) 60%); }
+  .spinner { width:16px; height:16px; border-radius:50%; border:2px solid var(--line); border-top-color:var(--accent); animation:spin .8s linear infinite; flex:none; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* pipeline */
+  .flow { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px; margin-bottom:20px; }
+  .stage { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:12px; position:relative; }
+  .stage b { font-size:24px; display:block; font-variant-numeric:tabular-nums; }
+  .stage span { font-size:13px; font-weight:600; }
+  .stage small { display:block; color:var(--muted); font-size:12px; line-height:1.35; margin-top:4px; }
+  .stage.active { border-color:rgba(125,155,255,.5); background:linear-gradient(180deg,var(--acc-bg),var(--panel)); }
+
+  /* cards & tables */
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:16px; }
+  .card h3 { margin:0 0 2px; font-size:15px; }
+  .kv { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+  .kv div { background:var(--panel2); border-radius:8px; padding:8px 10px; }
+  .kv b { display:block; font-size:15px; font-variant-numeric:tabular-nums; } .kv span { font-size:11px; color:var(--muted); }
+  .state { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--panel3); color:var(--ink2); }
+  .state.ok { background:var(--ok-bg); color:var(--ok); } .state.warn { background:var(--warn-bg); color:var(--warn); }
+  .state.bad { background:var(--bad-bg); color:var(--bad); } .state.acc { background:var(--acc-bg); color:var(--accent); }
+  .health { height:6px; border-radius:3px; background:var(--panel3); overflow:hidden; margin-top:6px; }
+  .health i { display:block; height:100%; border-radius:3px; }
+  .tasks { margin:10px 0 0; padding:0; list-style:none; display:grid; gap:4px; }
+  .tasks li { display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--ink2); }
+  .tasks li.done { color:var(--faint); text-decoration:line-through; }
+  .tasks input { width:auto; margin-top:3px; accent-color:var(--accent); }
+  details summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; background:var(--panel2); }
+  tr:last-child td { border-bottom:none; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  h4 { margin:22px 0 10px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+
+  /* activity */
+  .feed { list-style:none; margin:0; padding:0; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); }
+  .feed li { display:flex; gap:12px; padding:10px 14px; border-bottom:1px solid var(--line); font-size:13px; }
+  .feed li:last-child { border-bottom:none; }
+  .feed .ic { flex:none; width:24px; text-align:center; }
+  .feed .when { color:var(--faint); font-size:12px; white-space:nowrap; margin-left:auto; }
+  .feed .why { color:var(--muted); }
+  .feed li.fresh { animation:fresh 2s ease-out; }
+  @keyframes fresh { from { background:var(--acc-bg); } to { background:transparent; } }
+
+  /* review dialog */
+  dialog { border:1px solid var(--line); border-radius:16px; padding:0; background:var(--panel); color:var(--ink); width:min(1040px,96vw); max-height:94vh; }
+  dialog::backdrop { background:rgba(4,6,10,.72); backdrop-filter:blur(3px); }
+  .review { display:grid; grid-template-columns:minmax(260px,380px) 1fr; }
+  .review .player { background:#000; display:grid; place-items:center; padding:14px; }
+  .review video { width:100%; max-height:86vh; aspect-ratio:9/16; border-radius:10px; background:#000; }
+  .review .side { padding:20px 22px; overflow:auto; max-height:94vh; display:flex; flex-direction:column; gap:14px; }
+  .review h2 { margin:0; font-size:18px; line-height:1.3; }
+  .checks { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .check { font-size:12.5px; padding:7px 10px; border-radius:8px; background:var(--panel2); }
+  .check.pass::before { content:"✓ "; color:var(--ok); font-weight:700; }
+  .check.fail { background:var(--bad-bg); color:#ffc2c2; } .check.fail::before { content:"✗ "; font-weight:700; }
+  .label { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; margin-bottom:4px; }
+  .reasons { display:flex; flex-wrap:wrap; gap:6px; }
+  .reasons button { font-size:12px; padding:5px 10px; border-radius:999px; }
+  .reasons button[aria-pressed="true"] { border-color:var(--bad); color:var(--bad); background:var(--bad-bg); }
+  .bar-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; position:sticky; bottom:0; z-index:2;
+                 background:var(--panel); padding:12px 0; margin:0 0 -6px; border-top:1px solid var(--line); }
+  .bar-actions .spacer { flex:1; }
+  .fine { font-size:12px; color:var(--faint); }
+  pre { white-space:pre-wrap; font:12px/1.5 ui-monospace,monospace; color:var(--ink2); background:var(--bg); border:1px solid var(--line); padding:10px; border-radius:8px; max-height:200px; overflow:auto; }
+  .form { padding:20px 22px; display:grid; gap:12px; width:min(460px,92vw); }
+  .form h3 { margin:0; }
+
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); opacity:0; transition:all .2s; z-index:50;
+           background:var(--panel3); border:1px solid var(--line); color:var(--ink); padding:10px 16px; border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+  #toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:980px) {
+    .stats { grid-template-columns:1fr 1fr; } .flow { grid-template-columns:repeat(2,1fr); }
+    .review { grid-template-columns:1fr; } .review video { max-height:52vh; width:auto; max-width:100%; }
+    .review .side { max-height:none; overflow:visible; } dialog { overflow:auto; }
+    .checks { grid-template-columns:1fr; } header { padding:10px 14px; gap:8px; } main { padding:16px 14px 60px; }
+    .long { display:none; } #livetxt { display:none; } .brand span.name { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">▶</div>Clip Agent</div>
+  <span class="chip" id="mode" title="">–</span>
+  <span class="chip test" id="testmode" hidden title="Dry-run: nothing is actually published to any platform.">🧪 Test mode<span class="long">: nothing gets posted</span></span>
+  <span class="spacer"></span>
+  <span class="chip" id="live"><span class="dot"></span><span id="livetxt">Connecting…</span></span>
+  <button class="danger" id="kill" title="Stops all posting right away; the queue waits until you resume">⏸ Pause<span class="long"> everything</span></button>
+</header>
+
+<main>
+  <div class="halted" id="halted">⏸ <b>Everything is paused.</b> Nothing will render, post or submit until you press <b>Resume</b>.</div>
+  <div class="next" id="next"></div>
+  <div class="stats" id="stats"></div>
+  <div class="card" id="auto" style="margin-bottom:18px"></div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="review" aria-selected="true">Review clips<span class="badge" id="b-review">0</span></button>
+    <button role="tab" data-tab="ready">Ready to post<span class="badge" id="b-ready">0</span></button>
+    <button role="tab" data-tab="pipeline">Pipeline</button>
+    <button role="tab" data-tab="find">Find campaigns<span class="badge" id="b-find">0</span></button>
+    <button role="tab" data-tab="campaigns">Campaigns<span class="badge" id="b-campaigns">0</span></button>
+    <button role="tab" data-tab="accounts">Accounts<span class="badge" id="b-accounts">0</span></button>
+    <button role="tab" data-tab="payouts">Posts &amp; payouts<span class="badge" id="b-payouts">0</span></button>
+    <button role="tab" data-tab="activity">Activity</button>
+  </nav>
+
+  <section class="panel on" id="p-review">
+    <div class="row" id="reviewBar" style="justify-content:space-between;margin-bottom:10px" hidden><span class="fine" id="reviewCount"></span>
+      <button class="ok" id="approveAll">✓ Approve all clips</button></div>
+    <p class="sub">Watch each clip, tweak the caption if you like, then approve or reject. Shortcuts in the player: <kbd>A</kbd> approve · <kbd>R</kbd> reject · <kbd>←</kbd><kbd>→</kbd> previous/next · <kbd>Esc</kbd> close.</p>
+    <div id="reviewGrid"></div>
+  </section>
+
+  <section class="panel" id="p-ready">
+    <p class="sub">Approved clips. Queue them and they post by themselves, up to the daily limit and with a gap between posts.</p>
+    <div id="readyList"></div>
+  </section>
+
+  <section class="panel" id="p-pipeline">
+    <p class="sub">Where every clip is right now. The agent moves clips forward on its own; the highlighted stages are waiting on you.</p>
+    <div class="flow" id="flow"></div>
+    <div id="pipeLists"></div>
+  </section>
+
+  <section class="panel" id="p-find">
+    <p class="sub">Campaigns I think could work for you, best fit first. Say <b>Go with it</b> and I'll set it up after you join it in Content Rewards, or <b>Not this one</b> and it won't come back.</p>
+    <div class="findbar">
+      <input id="findUrl" placeholder="Paste a campaign link from Content Rewards (https://…)">
+      <button id="findAdd">Add link</button>
+      <button class="ghost" id="findRefresh" title="Checks any automatic campaign source that is set up">↻ Look for new ones</button>
+    </div>
+    <div id="findList"></div>
+  </section>
+
+  <section class="panel" id="p-campaigns"><div class="cards" id="campaignCards"></div></section>
+  <section class="panel" id="p-accounts"><div id="igConnect" style="margin-bottom:16px"></div><div id="ytConnect" style="margin-bottom:16px"></div><div class="cards" id="accountCards"></div></section>
+
+  <section class="panel" id="p-payouts">
+    <h4 style="margin-top:0">Submissions</h4><div id="subsTable"></div>
+    <h4>Posts</h4><div id="postsTable"></div>
+    <h4>Problems</h4><div id="incTable"></div>
+  </section>
+
+  <section class="panel" id="p-activity"><ul class="feed" id="feed"></ul></section>
+</main>
+
+<dialog id="dlg"></dialog>
+<dialog id="formDlg"></dialog>
+<dialog id="postDlg" style="max-width:560px;width:100%"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmtDur = (s) => s == null ? "–" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const money = (v) => "$" + (v ?? 0).toFixed(2);
+function ago(iso) {
+  if (!iso) return "";
+  const d = (Date.now() - new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z")) / 1000;
+  if (d < 60) return "just now"; if (d < 3600) return `${Math.round(d / 60)} min ago`;
+  if (d < 86400) return `${Math.round(d / 3600)} h ago`; return `${Math.round(d / 86400)} d ago`;
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3500); }
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-Requested-With": "clipagent", ...(opts.headers || {}) } });
+  if (r.status === 401) { location.href = "/login"; throw new Error("signed out"); }
+  if (!r.ok) {
+    let msg = await r.text(); try { msg = JSON.parse(msg).detail || msg; } catch {}
+    toast("⚠ " + msg); throw new Error(msg);
+  }
+  return r.json();
+}
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+
+/* ---------- friendly labels ---------- */
+const MODES = { L0: ["Manual", "The agent only suggests; you do everything."],
+                L1: ["Assisted: you post", "The agent finds and edits clips. You approve, post and submit them yourself."],
+                L2: ["Supervised", "Approved clips are posted for you through the official APIs."],
+                L3: ["Autopilot", "Allow-listed campaigns post without per-clip approval."] };
+const CLIP_STATE = { CANDIDATE:"Found", SELECTED:"Queued to edit", RENDERING:"Editing", RENDERED:"Edited", RENDER_FAILED:"Edit failed",
+  QA_PASSED:"Checked", QA_FAILED:"Failed checks", AWAITING_APPROVAL:"Waiting for you", FINISHING:"Applying final edit", READY_MANUAL:"Ready to post", SCHEDULED:"Scheduled",
+  PUBLISHING:"Posting", PUBLISH_FAILED:"Post failed", PUBLISHED:"Live", SUBMITTED:"Submitted", UNDER_REVIEW:"Under review",
+  APPROVED:"Approved", REJECTED:"Rejected", APPEALED:"Appealed", EARNING:"Earning", PAID:"Paid", CLOSED:"Closed",
+  DISCARDED:"Discarded", NEEDS_HUMAN:"Needs a look" };
+const CAMP_STATE = { DISCOVERED:["New","acc"], QUALIFIED:["Qualified","acc"], FILTERED_OUT:["Skipped",""], JOIN_PENDING:["Join in CR, then confirm","warn"],
+  ACTIVE:["Active","ok"], PAUSED:["Paused","warn"], EXHAUSTED:["Budget used up",""], EXPIRED:["Ended",""], ARCHIVED:["Archived",""] };
+const ACC_STATE = { ONBOARDING:["Setting up","warn"], ACTIVE:["Active","ok"], THROTTLED:["Slowed down","warn"], PAUSED:["Paused","bad"], RETIRED:["Retired",""] };
+const SUB_STATE = { PENDING:["Submit in CR","warn"], SUBMITTED:["Submitted","acc"], UNDER_REVIEW:["Under review","acc"], APPROVED:["Approved","ok"],
+  REJECTED:["Rejected","bad"], APPEALED:["Appealed","warn"], PAID:["Paid","ok"], CLOSED:["Closed",""] };
+const STAGES = [
+  { key:"Candidate", label:"Found", help:"Good moments picked from the footage" },
+  { key:"Render", label:"Editing", help:"Cutting, captions, vertical crop" },
+  { key:"QA", label:"Checking", help:"Automatic quality checks" },
+  { key:"Approve", label:"Your review", help:"Watch and approve", you:true },
+  { key:"Ready / Scheduled", label:"Ready to post", help:"Post it, paste the link", you:true },
+  { key:"Published", label:"Live", help:"Posted, submit in CR" },
+  { key:"Earning", label:"Earning", help:"Approved by the brand" },
+];
+const pill = ([txt, cls]) => `<span class="state ${cls || ""}">${esc(txt)}</span>`;
+
+/* ---------- state ---------- */
+let S = { overview:null, clips:[], campaigns:[], accounts:[], posts:[], subs:[], incidents:[], events:[], found:[], ig:{accounts:[]}, line:{items:[], running:true}, yt:{accounts:[]}, auto:null };
+let queue = [];   // review order (ids)
+
+async function refresh() {
+  const [overview, clips, campaigns, accounts, posts, subs, incidents, events, found, ig, line, yt, auto] = await Promise.all([
+    api("/api/overview"), api("/api/clips"), api("/api/campaigns"), api("/api/accounts"),
+    api("/api/posts"), api("/api/submissions"), api("/api/incidents"), api("/api/events?limit=60"), api("/api/discover"), api("/api/instagram"), api("/api/queue"), api("/api/youtube"), api("/api/autopilot")]);
+  S = { overview, clips, campaigns, accounts, posts, subs, incidents, events, found, ig, line, yt, auto };
+  render();
+}
+
+function render() {
+  const o = S.overview;
+  const [modeName, modeHelp] = MODES[o.settings.autonomy] || [o.settings.autonomy, ""];
+  $("#mode").textContent = "🛡 " + modeName; $("#mode").title = modeHelp;
+  $("#testmode").hidden = !o.settings.dry_run;
+  const real = [S.ig?.live && "Instagram", S.yt?.live && "YouTube"].filter(Boolean).join(" and ");
+  if (o.settings.dry_run && real) { $("#testmode").innerHTML = `🧪 Test mode<span class="long">: only ${real} post${real.includes(" and ") ? "" : "s"} for real</span>`;
+    $("#testmode").title = `Dry-run for everything except ${real}, where posting really publishes.`; }
+  renderAuto();
+  $("#halted").style.display = o.settings.halt ? "block" : "none";
+  $("#kill").innerHTML = o.settings.halt ? "▶ Resume" : '⏸ Pause<span class="long"> everything</span>';
+  $("#kill").className = o.settings.halt ? "ok" : "danger";
+  document.title = o.settings.halt ? "Paused · Clip Agent" : (countReview() ? `(${countReview()}) Clip Agent` : "Clip Agent");
+
+  const toReview = S.clips.filter(c => c.state === "AWAITING_APPROVAL").sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const ready = S.clips.filter(c => c.state === "READY_MANUAL"), queued = S.line.items;
+  const unqueued = ready.filter(c => !queued.some(q => q.clip_id === c.id));
+  const finishing = S.clips.filter(c => c.state === "FINISHING");
+  const live = S.posts.filter(p => p.status === "PUBLISHED" && p.mode !== "dry_run");
+  const toSubmit = S.subs.filter(s => s.status === "PENDING");
+  const inWork = S.clips.filter(c => ["CANDIDATE", "SELECTED", "RENDERING", "RENDERED", "QA_PASSED", "QA_FAILED"].includes(c.state));
+  const otherAsks = o.needs_you.filter(a => a.kind !== "CLIP");
+  queue = toReview.map(c => c.id);
+
+  // next step
+  let n;
+  if (o.settings.halt) n = { i:"⏸", h:"Everything is paused", p:"Press Resume in the top-right when you want the agent to continue.", calm:true };
+  else if (otherAsks.length) { const a = otherAsks[0];
+    n = { i:"✋", h:askTitle(a), p:a.summary, btn: askButton(a) }; }
+  else if (toReview.length) n = { i:"🎬", h:`${toReview.length} new clip${toReview.length > 1 ? "s" : ""} to review`, p:"Watch them and approve the ones you'd post. Takes about a minute each.", btn:`<button class="primary" data-open="${toReview[0].id}">Start reviewing</button>` };
+  else if (toSubmit.length) n = { i:"📨", h:`Submit ${toSubmit.length} post${toSubmit.length > 1 ? "s" : ""} in Content Rewards`, p:"Do it right after posting: some campaigns only accept posts from the last 30 minutes.", btn:`<button class="primary" data-tabgo="payouts">Open submissions</button>` };
+  else if (queued.length && !S.line.running) n = { i:"⚠️", h:"The posting queue isn't running", p:`${queued.length} clip${queued.length > 1 ? "s are" : " is"} waiting, but the program that posts them is off.`, calm:true };
+  else if (unqueued.length) n = { i:"📤", h:`${unqueued.length} approved clip${unqueued.length > 1 ? "s" : ""} ready to post`, p:"Add them to the queue and they go out on their own, or post one right now.", btn:`<button class="primary" data-tabgo="ready">Post them</button>` };
+  else if (queued.length) n = { i:"🗓", h:`${queued.length} clip${queued.length > 1 ? "s" : ""} in the posting queue`, p: queued[0].held ? "The account they wait for is paused. You can start it again under Accounts." : `Next one goes out ${when(queued[0].eta)}. Nothing to do.`, calm:true };
+  else if (finishing.length) n = { i:"✨", h:`Applying the final edit to ${finishing.length} clip${finishing.length > 1 ? "s" : ""}`, p:"Bold captions, grade and sound from the video-edit skill. Each takes about 5 to 10 minutes, then it shows up under Ready to post.", calm:true };
+  else if (inWork.length) n = { i:"⚙️", h:"The agent is working", p:`${inWork.length} clip${inWork.length > 1 ? "s are" : " is"} being found, edited or checked. New clips will show up here.`, calm:true };
+  else if (S.found.length && !S.campaigns.some(c => c.state === "ACTIVE")) n = { i:"🔎", h:`${S.found.length} campaigns to look at`, p:"I picked these from Content Rewards and ranked them by how well they fit your accounts. Say yes to one and we'll start.", btn:`<button class="primary" data-tabgo="find">See suggestions</button>` };
+  else n = { i:"✨", h:"All caught up", p:"Nothing needs you right now. Add a campaign or wait for new footage.", calm:true };
+  $("#next").className = "next" + (n.calm ? " calm" : "");
+  $("#next").innerHTML = `<div class="icon">${n.i}</div><div style="flex:1"><h2>${esc(n.h)}</h2><p>${esc(n.p)}</p></div>${n.btn || ""}`;
+
+  // stats
+  const stats = [
+    [toReview.length, "To review", "clips waiting for you"],
+    [ready.length, "Ready to post", [queued.length && `${queued.length} in the queue`, finishing.length && `${finishing.length} getting the final edit`].filter(Boolean).join(", ") || "approved, not posted yet"],
+    [live.length, "Live posts", `${o.today.published} posted today`],
+    [money(o.week.earnings_usd), "Earned", "last 7 days, approved by brands"],
+  ];
+  $("#stats").innerHTML = stats.map(([v, l, s]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join("");
+
+  // badges
+  setBadge("review", toReview.length, true); setBadge("ready", ready.length + finishing.length, unqueued.length > 0);
+  setBadge("campaigns", S.campaigns.filter(c => c.state === "ACTIVE").length);
+  setBadge("find", S.found.length, false);
+  setBadge("accounts", S.accounts.length); setBadge("payouts", toSubmit.length + S.incidents.length, toSubmit.length + S.incidents.length > 0);
+
+  renderReview(toReview); renderReady(ready, finishing); renderPipeline(); renderFind(); renderCampaigns(); renderAccounts(); renderPayouts(); renderFeed();
+}
+const countReview = () => S.clips.filter(c => c.state === "AWAITING_APPROVAL").length;
+function setBadge(id, n, hot) { const b = $("#b-" + id); b.textContent = n; b.className = "badge" + (hot && n ? " hot" : ""); }
+function askTitle(a) { return { TERMS:"Join this campaign in Content Rewards", RULES_CHANGED:"A campaign changed its rules", SUBMISSION:"Submit a post in Content Rewards",
+  HEALTH:"An account needs attention", PERMISSION:"Footage permission needed" }[a.kind] || "Something needs you"; }
+function askButton(a) {
+  if (a.kind === "TERMS") return `<button class="primary" data-act="accept" data-id="${a.entity_id}">I joined it in CR</button>`;
+  if (a.kind === "RULES_CHANGED") return `<button class="primary" data-tabgo="campaigns">See what changed</button>`;
+  if (a.kind === "SUBMISSION") return `<button class="primary" data-tabgo="payouts">Open submissions</button>`;
+  return `<button data-tabgo="accounts">Open</button>`;
+}
+
+function clipCard(c) {
+  const sc = c.score != null ? `<span class="score" title="How strong the moment looks (hook, energy, speech)">★ ${Math.round(c.score * 100)}</span>` : "";
+  return `<div class="clip" data-open="${c.id}" tabindex="0" role="button" aria-label="Review ${esc(c.title)}">
+    <div class="thumb" style="background-image:url('${c.thumb || ""}')">${sc}<span class="dur">${fmtDur(c.duration)}</span><span class="play">▶</span></div>
+    <div class="meta"><div class="t">${esc(c.title)}</div><div class="c">${esc(c.campaign)}</div></div></div>`;
+}
+function renderReview(list) {
+  $("#reviewBar").hidden = !list.length; $("#reviewCount").textContent = `${list.length} clip${list.length > 1 ? "s" : ""} waiting`;
+  $("#reviewGrid").innerHTML = list.length ? `<div class="grid">${list.map(clipCard).join("")}</div>`
+    : `<div class="empty"><div class="e">🎉</div>No clips waiting for review.<br><span class="fine">New ones appear here automatically.</span></div>`;
+}
+
+function eligibleAccounts(c) {
+  const camp = S.campaigns.find(x => x.id === c.campaign_id);
+  return S.accounts.filter(a => a.state === "ACTIVE" && a.cr_verified && (!camp || (camp.platforms || []).includes(a.platform)));
+}
+const POST_TO = ["instagram", "youtube"];
+const PLAT = { instagram: "Instagram", youtube: "YouTube", tiktok: "TikTok" };
+function when(iso) {
+  if (!iso) return "once posting is allowed again";
+  const d = new Date(iso), m = (d - Date.now()) / 60000, t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (m < 2) return "in a minute or two";
+  const day = new Date(); day.setHours(0, 0, 0, 0); const k = Math.floor((d - day) / 86400000);
+  return `${k === 0 ? "today" : k === 1 ? "tomorrow" : d.toLocaleDateString([], { weekday: "long" })} at about ${t}`;
+}
+function queuedCard(c, q) {
+  return `<div class="ready">
+      <div class="thumb" style="background-image:url('${c.thumb || ""}');cursor:pointer" data-open="${c.id}"><span class="dur">${fmtDur(c.duration)}</span></div>
+      <div class="steps"><div><b>${esc(c.title)}</b><div class="fine">${esc(c.campaign)} · ${esc(PLAT[q.platform])} ${esc(q.account)}</div></div>
+        <div>🗓 ${q.status === "CHECKING" ? "Checking whether Instagram already has it before trying again" : q.held ? `On hold: <b>${esc(PLAT[q.platform])} ${esc(q.account)}</b> is paused. It keeps its place.` : `Posts by itself <b>${esc(when(q.eta))}</b>`}</div>
+        ${q.error ? `<div class="fine" style="color:var(--warn)">${esc(q.error.slice(0, 200))}</div>` : ""}
+        <div class="row">${q.status === "QUEUED" ? `<button data-unqueue="${q.id}">Take out of the queue</button>` : ""}<button class="ghost" data-copy="${c.id}">📋 Copy caption</button></div></div></div>`;
+}
+function finishingCard(c) {
+  const started = c.qa?.finish?.started_at;
+  return `<div class="ready finishing">
+      <div class="thumb" style="background-image:url('${c.thumb || ""}');cursor:pointer" data-open="${c.id}"><span class="dur">${fmtDur(c.duration)}</span></div>
+      <div class="steps"><div><b>${esc(c.title)}</b><div class="fine">${esc(c.campaign)}</div></div>
+        <div class="row"><span class="spinner"></span><span>Applying the final edit: one-word captions placed off the subject, grade and sound.</span></div>
+        <div class="fine">${started ? `Started ${esc(ago(started))}. ` : "Waiting for its turn. "}Takes about 5 to 10 minutes; the download appears here when it's done.</div></div></div>`;
+}
+function renderReady(list, finishing = []) {
+  if (!list.length && !finishing.length && !S.line.items.length) { $("#readyList").innerHTML = `<div class="empty"><div class="e">📭</div>Nothing to post yet.<br><span class="fine">Clips you approve land here.</span></div>`; return; }
+  const pos = Object.fromEntries(S.line.items.map(q => [q.clip_id, q])), byId = Object.fromEntries(S.clips.map(c => [c.id, c]));
+  $("#readyList").innerHTML = S.line.items.filter(q => byId[q.clip_id]).map(q => queuedCard(byId[q.clip_id], q)).join("") + finishing.map(finishingCard).join("") + list.filter(c => !pos[c.id]).map(c => {
+    const accs = eligibleAccounts(c);
+    return `<div class="ready" data-clip="${c.id}">
+      <div class="thumb" style="background-image:url('${c.thumb || ""}');cursor:pointer" data-open="${c.id}"><span class="dur">${fmtDur(c.duration)}</span></div>
+      <div class="steps">
+        <div><b>${esc(c.title)}</b><div class="fine">${esc(c.campaign)}</div></div>
+        <div class="step"><span class="n">1</span><div class="body row">
+          <a href="${c.video}" download="clip-${c.id.slice(0, 8)}.mp4"><button>⬇ Download video</button></a>
+          <button data-copy="${c.id}">📋 Copy caption</button>
+          <button class="primary" data-igpost="${c.id}">📤 Queue or post</button></div>
+          ${c.last_error && c.state === "READY_MANUAL" ? `<div class="fine" style="color:var(--bad);margin-top:6px">Last post attempt failed: ${esc(c.last_error.slice(0, 220))}</div>` : ""}</div></div>
+        <div class="step"><span class="n">2</span><div class="body">Press <b>Queue or post</b> to send it to your connected Instagram or YouTube account, or post it yourself anywhere (Shorts, Reels, TikTok) and paste the link below.</div></div>
+        <div class="step"><span class="n">3</span><div class="body"><div class="row">
+          <select data-acc style="width:auto;min-width:200px">${accs.length ? accs.map(a => `<option value="${a.id}">${esc(a.platform)} · @${esc(a.handle)}</option>`).join("") : `<option value="">No verified account for this campaign</option>`}</select>
+          <input data-url placeholder="Paste the link to your post (https://…)" style="flex:1;min-width:220px">
+          <button class="ok" data-posted="${c.id}" ${accs.length ? "" : "disabled"}>I posted it</button></div>
+          <div class="note" style="margin-top:6px">⏱ Submit it in Content Rewards straight after: it only takes posts from the last 30 minutes.</div></div></div>
+      </div></div>`;
+  }).join("");
+}
+
+function renderPipeline() {
+  const cols = Object.fromEntries((S.overview.columns || []).map(c => [c.name, c]));
+  $("#flow").innerHTML = STAGES.map(st => { const n = cols[st.key]?.count ?? 0;
+    return `<div class="stage ${st.you && n ? "active" : ""}"><b>${n}</b><span>${esc(st.label)}</span><small>${esc(st.help)}</small></div>`; }).join("");
+  const groups = [["Needs a look", ["NEEDS_HUMAN", "RENDER_FAILED", "PUBLISH_FAILED"]], ["In progress", ["CANDIDATE", "SELECTED", "RENDERING", "RENDERED", "QA_PASSED", "QA_FAILED"]],
+                  ["Discarded by checks or by you", ["DISCARDED"]]];
+  $("#pipeLists").innerHTML = groups.map(([title, states]) => {
+    const list = S.clips.filter(c => states.includes(c.state)); if (!list.length) return "";
+    return `<h4>${esc(title)} · ${list.length}</h4><table><tr><th>Clip</th><th>Status</th><th>Why</th><th class="num">Length</th></tr>${list.slice(0, 40).map(c =>
+      `<tr><td><a href="#" data-open="${c.id}">${esc((c.title || "").slice(0, 70))}</a><div class="fine">${esc(c.campaign)}</div></td>
+       <td>${esc(CLIP_STATE[c.state] || c.state)}</td><td class="fine">${esc(whyText(c))}</td><td class="num">${fmtDur(c.duration)}</td></tr>`).join("")}</table>`;
+  }).join("");
+}
+function whyText(c) {
+  if (c.qa && !c.qa.passed) return (c.qa.failures || []).map(friendlyFailure).join("; ");
+  if (c.last_error) return c.last_error.slice(0, 120);
+  return "";
+}
+function friendlyFailure(f) {
+  return f.replace(/^frozen frames for >1s/, "the picture freezes for over a second")
+          .replace(/^caption language (\w+) does not match campaign (\w+)/, "speech detected as '$1', campaign wants '$2'")
+          .replace(/^loudness (.*) LUFS outside.*/, "audio level off ($1 LUFS)")
+          .replace(/^near-duplicate.*/, "too similar to another clip")
+          .replace(/^risk flags: banned:/, "mentions a banned phrase: ");
+}
+
+function renderFind() {
+  const list = S.found || [];
+  if (!list.length) { $("#findList").innerHTML = `<div class="empty"><div class="e">🔎</div>No suggestions right now.<br><span class="fine">Ask Claude to look for campaigns, or paste a campaign link above.</span></div>`; return; }
+  $("#findList").innerHTML = `<div class="cards">${list.map(x => {
+    const cls = x.blockers.length ? "bad" : x.score >= 75 ? "ok" : x.score >= 55 ? "warn" : "";
+    const d = x.discovery || {};
+    const pay = d.pool_usd ? `$${Math.round(d.pool_usd / 1000)}K pool` : x.cpm_usd != null ? money(x.cpm_usd) : "–";
+    const rates = d.rates ? Object.entries(d.rates).map(([k, v]) => `${k} $${Number(v).toFixed(2)}`).join(" · ") : (x.platforms || []).join(" · ");
+    return `<div class="card find">
+      <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap">
+        <div style="min-width:0"><h3>${esc(x.title)}</h3><div class="fine">${esc(x.brand || "")}${d.category ? " · " + esc(d.category) : ""}${d.launched ? " · launched " + esc(d.launched) : ""}</div></div>
+        <div class="fit ${cls}" title="How well it fits your accounts, 0-100"><b>${x.score}</b><span>fit</span></div></div>
+      ${d.summary ? `<p class="fine" style="margin:8px 0 0;color:var(--ink2)">${esc(d.summary)}</p>` : ""}
+      <div class="kv"><div><b>${pay}</b><span>${d.pool_usd ? "split by views" : "per 1,000 views"}</span></div>
+        <div><b>${x.budget_left_usd != null ? "$" + Math.round(x.budget_left_usd).toLocaleString() : "–"}</b><span>budget left</span></div>
+        <div><b>${x.creators ?? "–"}</b><span>clippers</span></div></div>
+      <div class="fine" style="margin-top:-4px">${esc(rates)}</div>
+      <ul class="why">${x.blockers.map(b => `<li class="no">✗ ${esc(b)}</li>`).join("")}${x.pros.map(p => `<li class="yes">✓ ${esc(p)}</li>`).join("")}${x.cons.map(c => `<li class="meh">! ${esc(c)}</li>`).join("")}</ul>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" data-act="findGo" data-id="${x.id}" ${x.blockers.length ? "disabled" : ""}>Go with it</button>
+        <button class="ghost" data-act="findSkip" data-id="${x.id}">Not this one</button>
+        ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener" class="fine" style="margin-left:auto">Open in Content Rewards ↗</a>` : ""}</div></div>`;
+  }).join("")}</div>`;
+}
+
+function renderCampaigns() {
+  $("#campaignCards").innerHTML = S.campaigns.length ? S.campaigns.map(c => {
+    const st = CAMP_STATE[c.state] || [c.state, ""];
+    const days = c.deadline ? Math.ceil((new Date(c.deadline) - Date.now()) / 86400000) : null;
+    const diff = Object.keys(c.rule_diff || {});
+    return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div style="min-width:0"><h3>${esc(c.title)}</h3><div class="fine">${esc((c.platforms || []).join(" · "))}</div></div>${pill(st)}</div>
+      <div class="kv"><div><b>${c.cpm_usd != null ? money(c.cpm_usd) : "–"}</b><span>per 1,000 views</span></div>
+        <div><b>${days != null ? (days > 0 ? days + " days" : "ended") : "–"}</b><span>left</span></div>
+        <div><b>${c.inflight}</b><span>clips in progress</span></div></div>
+      ${diff.length ? `<div class="note">Rules changed: ${esc(diff.join(", "))}</div>` : ""}
+      <div class="row">${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener"><button class="ghost">Open in Content Rewards ↗</button></a>` : ""}
+        ${c.state === "JOIN_PENDING" ? `<button class="primary" data-act="accept" data-id="${c.id}">I joined it in CR</button>` : ""}
+        ${c.state === "PAUSED" && diff.length ? `<button class="primary" data-act="reapprove" data-id="${c.id}">I reviewed the changes</button>` : ""}</div></div>`;
+  }).join("") : `<div class="empty"><div class="e">🗂</div>No campaigns yet.<br><span class="fine">Add one with <code>agent campaign add campaigns/&lt;file&gt;.json</code></span></div>`;
+}
+
+function renderIgConnect() {
+  const accs = S.ig.accounts || [];
+  const keep = { token: $("#igToken")?.value || "", id: $("#igId")?.value || "", open: $("#igConnect details")?.open };   // survive live refreshes
+  const list = accs.length ? accs.map(a => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
+      <div><b>${esc(a.handle)}</b> <span class="fine">${a.connected ? `connected${a.expires ? ` · token renews before ${esc(a.expires)}` : ""}` : "not connected"}</span></div>
+      ${a.connected ? `<button class="ghost" data-igoff="${a.id}">Disconnect</button>` : ""}</div>`).join("") : `<div class="fine">No Instagram account connected yet.</div>`;
+  $("#igConnect").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>📸 Instagram posting</h3>
+      ${S.ig.live ? pill(["Posts for real", "ok"]) : pill(["Test mode", "warn"])}</div>
+    ${list}
+    <details ${accs.some(a => a.connected) ? "" : "open"} style="margin-top:10px"><summary>Connect an account</summary>
+      <ol class="fine" style="margin:8px 0 10px 18px;padding:0;line-height:1.6">
+        <li>Your Instagram must be a <b>Professional</b> account (Creator or Business): Instagram app → Settings → Account type.</li>
+        <li>At developers.facebook.com, create an app (type: Business) and add the <b>Instagram</b> product (“API setup with Instagram login”).</li>
+        <li>Under <b>Generate access tokens</b>, press <b>Add account</b>, log in to Instagram yourself, then press <b>Generate token</b>.</li>
+        <li>Paste the token here. It's checked with Instagram and stored encrypted; your password never goes through the agent.</li>
+      </ol>
+      <div class="row"><input id="igToken" type="password" autocomplete="off" placeholder="Paste the access token (starts with IG… or EAA…)" style="flex:1;min-width:240px">
+        <input id="igId" inputmode="numeric" autocomplete="off" placeholder="Instagram account ID (number next to the username in Meta)" style="flex:1;min-width:200px">
+        <button class="primary" id="igConnectBtn">Connect</button></div></details></div>`;
+  $("#igToken").value = keep.token; $("#igId").value = keep.id || "17841460734357286";
+  if (keep.open) $("#igConnect details").open = true;
+  $("#igConnectBtn").onclick = async () => {
+    const token = $("#igToken").value.trim(); if (!token) { toast("Paste the token first"); return; }
+    const r = await post("/api/instagram/connect", { token, ig_id: $("#igId").value.trim() }); $("#igToken").value = "";
+    if (r && r.handle) { toast(`Connected ${r.handle} ✓`); refresh(); }
+  };
+}
+
+/* ---------- post to Instagram ---------- */
+async function openPost(clipId) {
+  const c = S.clips.find(x => x.id === clipId), camp0 = S.campaigns.find(k => k.id === c.campaign_id);
+  const accs = [...(S.ig.accounts || []).map(a => ({ ...a, p: "instagram" })), ...(S.yt.accounts || []).map(a => ({ ...a, p: "youtube" }))]
+    .filter(a => a.connected && (!camp0 || (camp0.platforms || []).includes(a.p)));
+  const campUrl = (S.campaigns.find(k => k.id === c.campaign_id) || {}).url;
+  const d = $("#postDlg");
+  if (!accs.length) { toast("Connect Instagram or YouTube first (Accounts tab)"); selectTab("accounts"); return; }
+  d.innerHTML = `<form class="form" method="dialog" onsubmit="return false">
+    <h3 style="margin:0">Queue or post</h3><div class="fine">${esc(c.title)} · ${esc(c.campaign)}</div>
+    <label class="fine">Account<select id="pAcc">${accs.map(a => `<option value="${a.id}">${PLAT[a.p]} · ${esc(a.handle)}</option>`).join("")}</select></label>
+    <label class="fine">Caption and hashtags<textarea id="pCap" style="min-height:150px"></textarea></label>
+    <div class="fine" id="pCount"></div><div id="pBlock"></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="pCancel">Cancel</button>
+      <button type="button" id="pGo" disabled>Post now</button>
+      <button type="button" class="primary" id="pQueue" disabled>Add to queue</button></div></form>`;
+  d.showModal();
+  let firstLoad = true, given = "";
+  const check = async () => {
+    const body = { account_id: $("#pAcc").value }; if (!firstLoad) body.caption = $("#pCap").value;
+    const r = await post(`/api/clips/${clipId}/post-preview`, body); if (!r) return;
+    if (firstLoad) { $("#pCap").value = given = r.caption; firstLoad = false; }
+    $("#pCount").textContent = `${r.chars} characters · ${r.hashtags}/30 hashtags`;
+    const waitOnly = r.blockers.length && !r.hard_blockers.length;
+    $("#pQueue").disabled = r.hard_blockers.length > 0;
+    $("#pBlock").innerHTML = waitOnly ? `<div class="note"><b>Not right now:</b> ${r.blockers.map(esc).join("; ")}.<br>Add it to the queue and it goes out by itself.</div>`
+      : r.blockers.length ? `<div class="note" style="color:var(--bad)"><b>Can't post yet:</b><ul style="margin:4px 0 0 18px;padding:0">${r.blockers.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`
+      : r.live ? `<div class="fine" style="color:var(--ok)">Ready. Both buttons post publicly to ${esc($("#pAcc").selectedOptions[0].text)}: now, or when its turn comes.</div>`
+      : `<div class="note">Test mode: nothing will really be posted.</div>`;
+    $("#pGo").disabled = r.blockers.length > 0;
+  };
+  let tmr; $("#pCap").oninput = () => { clearTimeout(tmr); tmr = setTimeout(check, 500); };
+  $("#pAcc").onchange = () => { if ($("#pCap").value === given) firstLoad = true; check(); };   // each platform has its own tags $("#pCancel").onclick = () => d.close();
+  $("#pQueue").onclick = async () => {
+    $("#pQueue").disabled = $("#pGo").disabled = true;
+    try { const r = await post(`/api/clips/${clipId}/queue`, { account_id: $("#pAcc").value, caption: $("#pCap").value });
+      d.close(); toast(r.eta ? `In the queue: posts ${when(r.eta)}` : "In the queue. That account is paused, so it waits."); refresh(); } catch (e) { check(); }
+  };
+  $("#pGo").onclick = async () => {
+    $("#pQueue").disabled = $("#pGo").disabled = true; $("#pGo").textContent = "Posting…";
+    let r = null;
+    try { r = await post(`/api/clips/${clipId}/publish`, { account_id: $("#pAcc").value, caption: $("#pCap").value }); } catch (e) {}
+    if (!r || !r.post_id) { $("#pGo").textContent = "Post now"; check(); return; }
+    $("#pBlock").innerHTML = `<div class="row"><span class="spinner"></span><span>Uploading and waiting for the video to be processed (1 to 5 minutes)…</span></div>`;
+    for (let i = 0; i < 120; i++) {
+      await new Promise(res => setTimeout(res, 4000));
+      const st = await api(`/api/posts/${r.post_id}`);
+      if (st.status === "PUBLISHED") { $("#pBlock").innerHTML = `<div style="color:var(--ok)"><b>Posted ✓</b> ${st.url ? `<a href="${esc(st.url)}" target="_blank" rel="noopener">Open the post ↗</a>` : ""}<div class="row" style="margin-top:8px;gap:6px">${campUrl ? `<a href="${esc(campUrl)}" target="_blank" rel="noopener"><button class="primary" type="button">Submit in Content Rewards ↗</button></a>` : ""}<button type="button" data-copylink="${esc(st.url || "")}">📋 Copy post link</button></div><div class="fine">${S.auto?.submit && S.auto.cr_signed_in ? "The agent submits it for you in the next minute or two." : "Submit within 30 minutes, or Content Rewards won't take it."}</div></div>`; $("#pGo").textContent = "Done"; refresh(); return; }
+      if (["FAILED", "BLOCKED"].includes(st.status)) { $("#pBlock").innerHTML = `<div class="note" style="color:var(--bad)"><b>Not posted.</b> ${esc(st.error || "")}</div>`; $("#pGo").textContent = "Post now"; $("#pGo").disabled = false; refresh(); return; }
+    }
+    $("#pBlock").innerHTML = `<div class="note">Still processing. Check Posts &amp; payouts in a few minutes.</div>`;
+  };
+  check();
+}
+
+/* ---------- YouTube ---------- */
+function renderYtConnect() {
+  const y = S.yt, accs = y.accounts || [];
+  const keep = { id: $("#ytId")?.value || "", sec: $("#ytSecret")?.value || "", open: $("#ytConnect details")?.open };
+  $("#ytConnect").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>▶️ YouTube posting</h3>${y.live ? pill(["Posts for real", "ok"]) : pill(["Test mode", "warn"])}</div>
+    ${accs.length ? accs.map(a => `<div style="padding:6px 0"><b>${esc(a.handle)}</b> <span class="fine">${a.connected ? "connected" : "not connected"}</span></div>`).join("") : `<div class="fine">No YouTube channel connected yet.</div>`}
+    ${y.ready ? `<div class="row" style="margin-top:8px"><button class="primary" id="ytGo">${accs.some(a => a.connected) ? "Reconnect" : "Connect YouTube"}</button></div>` : ""}
+    <details ${y.ready ? "" : "open"} style="margin-top:10px"><summary>Google app (one-time setup)</summary>
+      <ol class="fine" style="margin:8px 0 10px 18px;padding:0;line-height:1.6">
+        <li>Open <a href="https://console.cloud.google.com/auth/overview/personal" target="_blank" rel="noopener">Google's Personal app page</a>, signed in to the Google account that owns your channel. Choose <b>Web application</b>.</li>
+        <li>Under <b>Authorised redirect URIs</b>, add <code>${esc(y.redirect)}</code> <button type="button" class="ghost" data-copytext="${esc(y.redirect)}">Copy</button>, then press Continue and download the JSON file.</li>
+        <li>In that same project, turn on <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>.</li>
+        <li>Choose the downloaded file here, or paste the two values. They're stored encrypted on this PC.</li></ol>
+      <div class="row" style="margin-bottom:8px"><button type="button" class="primary" id="ytPick">Choose the downloaded file</button></div>
+      <div class="row"><input id="ytId" autocomplete="off" placeholder="Client ID (…apps.googleusercontent.com)" style="flex:1;min-width:220px">
+        <input id="ytSecret" type="password" autocomplete="off" placeholder="Client secret" style="flex:1;min-width:180px"><button id="ytSave">Save</button></div></details></div>`;
+  $("#ytId").value = keep.id; $("#ytSecret").value = keep.sec; if (keep.open) $("#ytConnect details").open = true;
+  $("#ytSave").onclick = async () => { await post("/api/youtube/client", { client_id: $("#ytId").value, client_secret: $("#ytSecret").value });
+    $("#ytId").value = $("#ytSecret").value = ""; toast("Saved. Now press Connect YouTube."); refresh(); };
+  if ($("#ytGo")) $("#ytGo").onclick = async () => { location.href = (await post("/api/youtube/start")).url; };
+  $("#ytPick").onclick = () => { ytFile.value = ""; ytFile.click(); };
+}
+/* kept outside the card, so a page refresh while the file window is open can't lose the choice */
+const ytFile = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
+ytFile.onchange = async () => {
+    const f = ytFile.files[0]; if (!f) return;
+    let c = null; try { const j = JSON.parse(await f.text()); c = j.web || null; } catch {}
+    if (!c?.client_id || !c?.client_secret) { toast("That isn't the right file. Pick the one named client_secret_….json"); return; }
+    await post("/api/youtube/client", { client_id: c.client_id, client_secret: c.client_secret });
+    toast("Saved. Now press Connect YouTube."); refresh();
+  };
+
+/* ---------- autopilot ---------- */
+function autoMissing(a) {
+  const posting = Object.entries(a.accounts).filter(([, v]) => v.length);
+  return [!posting.length && "a connected Instagram or YouTube account",
+          a.submit && !a.cr_signed_in && (a.cr_problem ? `a fresh Content Rewards sign-in (${a.cr_problem})` : "your Content Rewards sign-in"),
+          !S.line.running && "the poster program (it isn't running)"].filter(Boolean);
+}
+function renderAuto() {
+  const a = S.auto; if (!a) return; const miss = autoMissing(a);
+  const on = a.campaign_list.filter(c => a.campaigns.includes(c.id)).map(c => c.title);
+  const where = Object.entries(a.accounts).filter(([, v]) => v.length).map(([p]) => PLAT[p]).join(" and ") || "no account yet";
+  $("#auto").innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:0;flex:1">
+      <h3 style="margin:0">🤖 Autopilot ${pill(!a.on ? ["Off", ""] : miss.length ? ["On, but stuck", "warn"] : ["On", "ok"])}</h3>
+      <div class="fine">${a.on ? `${a.ai_key ? "Checks, approves and posts clips" : "Posts the clips you approve"} for ${esc(on.join(", "))} to ${esc(where)}${a.submit ? ", then submits them in Content Rewards" : ". You submit them in Content Rewards yourself"}.`
+        : a.ai_key ? "Checks, approves, posts and submits clips without you." : "You approve clips; it edits, posts and submits them for you."}</div>
+      ${a.on && miss.length ? `<div class="fine" style="color:var(--warn)">Still needs ${esc(miss.join("; "))}.</div>` : ""}</div>
+    <button id="autoBtn" class="${a.on ? "" : "primary"}">${a.on ? "Change" : "Set up"}</button></div>`;
+  $("#autoBtn").onclick = openAuto;
+}
+function openAuto() {
+  const a = S.auto, d = $("#postDlg"), yes = (v) => v ? `<span style="color:var(--ok)">✓</span>` : `<span style="color:var(--warn)">•</span>`;
+  d.innerHTML = `<form class="form" onsubmit="return false"><h3 style="margin:0">🤖 Autopilot</h3>
+    <div class="fine" style="line-height:1.8">${yes(a.ai_key)} AI clip checker ${a.ai_key ? "ready" : "off (optional): without an Anthropic API key, you approve the clips and Autopilot does everything after that"}<br>
+      ${Object.entries(a.accounts).map(([p, v]) => `${yes(v.length)} ${PLAT[p]} ${v.length ? esc(v.map(x => "@" + x.replace(/^@/, "")).join(", ")) : "not connected (Accounts tab)"}`).join("<br>")}<br>
+      ${yes(a.cr_signed_in)} Content Rewards ${a.cr_signed_in ? "sign-in saved" : a.cr_problem ? esc(a.cr_problem) : "sign-in not saved yet"}</div>
+    ${a.ai_key ? "" : `<div class="row"><input id="aKey" type="password" autocomplete="off" placeholder="Optional: paste an API key (sk-ant-…)" style="flex:1"><button type="button" id="aKeySave">Save key</button></div>`}
+    <div><b>Campaigns</b>${a.campaign_list.map(c => `<label class="row" style="align-items:flex-start;gap:8px;margin-top:8px;flex-wrap:nowrap"><input type="checkbox" data-camp="${c.id}" style="width:auto;margin-top:4px" ${a.campaigns.includes(c.id) ? "checked" : ""}>
+      <span>${esc(c.title)}${c.cautions.map(x => `<span class="fine" style="display:block;color:var(--warn)">${esc(x)}</span>`).join("")}</span></label>`).join("")}</div>
+    <label class="row" style="align-items:flex-start;gap:8px;flex-wrap:nowrap"><input type="checkbox" id="aSubmit" style="width:auto;margin-top:4px" ${a.submit ? "checked" : ""}>
+      <span>Submit posts in Content Rewards for me<span class="fine" style="display:block">It ticks “I've read the requirements and accept that non-compliant clips may be auto-rejected” in your name. Their terms don't say whether a tool may do this, so there is some risk to your account.</span></span></label>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="aClose">Cancel</button>${a.on ? `<button type="button" class="danger" id="aOff">Turn off</button>` : ""}
+      <button type="button" class="primary" id="aOn">${a.on ? "Save" : "Turn on Autopilot"}</button></div></form>`;
+  d.showModal();
+  const send = async (on) => { S.auto = await post("/api/autopilot", { on, submit: $("#aSubmit").checked, campaigns: $$("[data-camp]", d).filter(x => x.checked).map(x => x.dataset.camp) });
+    d.close(); toast(on ? "Autopilot is on" : "Autopilot is off"); refresh(); };
+  $("#aClose").onclick = () => d.close(); $("#aOn").onclick = () => send(true); if (a.on) $("#aOff").onclick = () => send(false);
+  if ($("#aKeySave")) $("#aKeySave").onclick = async () => { await post("/api/ai-key", { key: $("#aKey").value }); $("#aKey").value = ""; toast("Key saved"); S.auto = await api("/api/autopilot"); d.close(); openAuto(); };
+}
+
+function renderAccounts() {
+  renderIgConnect(); renderYtConnect();
+  $("#accountCards").innerHTML = S.accounts.length ? S.accounts.map(a => {
+    const st = ACC_STATE[a.state] || [a.state, ""];
+    const h = a.health ?? null, hc = h == null ? "var(--faint)" : h >= 80 ? "var(--ok)" : h >= 50 ? "var(--warn)" : "var(--bad)";
+    const open = a.tasks.filter(t => !t.done);
+    const setup = a.tasks.filter(t => t.phase === "SETUP"), presence = a.tasks.filter(t => t.phase !== "SETUP");
+    const taskList = (ts) => `<ul class="tasks">${ts.map(t => `<li class="${t.done ? "done" : ""}"><input type="checkbox" ${t.done ? "checked disabled" : ""} data-task="${t.id}" aria-label="Mark done"> <span>${esc(t.title)}${t.done ? "" : ` <span class="fine">· due ${esc(t.due)}</span>`}</span></li>`).join("")}</ul>`;
+    return `<div class="card"><div class="row" style="justify-content:space-between"><div><h3>@${esc(a.handle)}</h3><div class="fine">${esc(a.platform)}</div></div>${pill(a.held ? ["Posting paused", "warn"] : st)}</div>
+      <div class="kv"><div><b>${h ?? "–"}</b><span>health</span><div class="health"><i style="width:${h ?? 0}%;background:${hc}"></i></div></div>
+        <div><b>${a.today}/${a.cap}</b><span>posts today</span></div>
+        <div><b>${a.cr_verified ? "✓" : "✗"}</b><span>${a.cr_verified ? "CR verified" : "not CR verified"}</span></div></div>
+      ${setup.some(t => !t.done) ? `<div class="label"><span>Setup checklist</span><span>${setup.filter(t => t.done).length}/${setup.length}</span></div>${taskList(setup)}` : ""}
+      ${presence.length ? `<details><summary>Daily habits (${presence.filter(t => !t.done).length} open)</summary>${taskList(presence)}</details>` : ""}
+      ${!open.length ? `<div class="fine">All setup done. Ramp: ${esc(a.phase)}</div>` : ""}
+      ${POST_TO.includes(a.platform) && a.state === "ACTIVE" ? `<div class="row" style="margin-top:10px"><button data-hold="${a.id}" data-on="${a.held ? "" : "1"}">${a.held ? "▶ Start posting here again" : "⏸ Pause only this account"}</button></div>` : ""}</div>`;
+  }).join("") : `<div class="empty"><div class="e">👤</div>No accounts yet.</div>`;
+}
+
+function renderPayouts() {
+  $("#subsTable").innerHTML = S.subs.length ? `<table><tr><th>Status</th><th>Post</th><th class="num">Views</th><th class="num">Earned</th><th></th></tr>${S.subs.map(x => `
+    <tr><td>${pill(SUB_STATE[x.status] || [x.status, ""])}${x.reason ? `<div class="fine">${esc(x.reason)}</div>` : ""}</td>
+      <td>${esc(x.pack?.campaign?.title || "")}<div class="fine">${x.pack?.post_url ? `<a href="${esc(x.pack.post_url)}" target="_blank" rel="noopener">${esc(x.pack.post_url)}</a>` : ""}</div></td>
+      <td class="num">${x.views ?? "–"}</td><td class="num">${money(x.earnings_usd)}</td><td>${subActions(x)}</td></tr>`).join("")}</table>`
+    : `<div class="empty">No submissions yet. They appear after you post a clip and paste its link.</div>`;
+  $("#postsTable").innerHTML = S.posts.length ? `<table><tr><th>Status</th><th>Account</th><th>When</th><th>Link</th><th class="num">Views</th></tr>${S.posts.map(p => `
+    <tr><td>${esc(p.status.toLowerCase().replace("_", " "))}${p.mode === "dry_run" ? ` <span class="state warn">test</span>` : ""}${p.error ? `<div class="fine" style="color:var(--bad)">${esc(p.error.slice(0, 120))}</div>` : ""}</td>
+      <td>${esc(p.platform)} · @${esc(p.account)}</td><td>${esc(ago(p.published_at || p.scheduled_for))}</td>
+      <td>${p.url && p.url.startsWith("http") ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">open ↗</a>` : esc(p.url || "")}</td>
+      <td class="num">${p.metrics?.views ?? "–"}</td></tr>`).join("")}</table>` : `<div class="empty">No posts yet.</div>`;
+  $("#incTable").innerHTML = S.incidents.length ? `<table><tr><th>What happened</th><th>When</th><th></th></tr>${S.incidents.map(i => `
+    <tr><td>${esc(i.message.slice(0, 200))}<div class="fine">${esc(i.severity)} · ${esc(i.class)}</div></td><td>${esc(ago(i.opened_at))}</td>
+      <td><button data-act="resolve" data-id="${i.id}">Mark fixed</button></td></tr>`).join("")}</table>` : `<div class="empty">No problems. 👍</div>`;
+}
+function subActions(x) {
+  if (x.status === "PENDING") {
+    const cu = x.pack?.campaign?.url, pu = x.pack?.post_url;
+    return `<div class="row" style="gap:6px;flex-wrap:wrap">
+      ${cu ? `<a href="${esc(cu)}" target="_blank" rel="noopener"><button class="primary">Submit in Content Rewards ↗</button></a>` : ""}
+      ${pu ? `<button data-copylink="${esc(pu)}">📋 Copy post link</button>` : ""}
+      <button data-act="confirmSub" data-id="${x.id}">I submitted it</button></div>`;
+  }
+  if (["SUBMITTED", "UNDER_REVIEW", "APPEALED"].includes(x.status)) return `<button data-act="review" data-id="${x.id}">Record result</button>`;
+  return "";
+}
+
+/* ---------- activity ---------- */
+const EV = {
+  "state.SELECTED": ["🎯", "Picked a moment to edit"], "state.RENDERING": ["✂️", "Started editing a clip"], "state.RENDERED": ["🎞", "Finished editing a clip"],
+  "state.QA_PASSED": ["✅", "Clip passed the quality checks"], "state.QA_FAILED": ["⚠️", "Clip failed a quality check"],
+  "state.AWAITING_APPROVAL": ["🎬", "New clip ready for your review"], "state.READY_MANUAL": ["📤", "Clip ready to post"], "state.FINISHING": ["✨", "Approved: applying the final edit"],
+  "state.DISCARDED": ["🗑", "Clip discarded"], "state.PUBLISHED": ["📤", "Clip posted"], "state.SCHEDULED": ["🗓", "Clip scheduled"],
+  "state.NEEDS_HUMAN": ["✋", "A clip needs a look"], "state.ACTIVE": ["🟢", "Became active"], "state.PAUSED": ["⏸", "Paused"],
+  "asset.ingested": ["📥", "Footage downloaded"], "ingest.refused": ["⛔", "Couldn't get footage"], "asset.analyzed": ["🔎", "Footage analysed"],
+  "approval.requested": ["🔔", "Waiting on your decision"], "approval.decided": ["☑️", "You made a decision"],
+  "submission.submitted": ["📨", "Submitted in Content Rewards"], "submission.approved": ["💰", "Brand approved a submission"],
+  "incident.opened": ["🚨", "Problem logged"], "incident.resolved": ["🩹", "Problem fixed"], "post.queued": ["🗓", "Clip added to the posting queue"], "post.unqueued": ["↩", "Clip taken out of the queue"], "account.hold_on": ["⏸", "One account paused"], "account.hold_off": ["▶", "Account may post again"], "halt.on": ["⏸", "Everything paused"], "halt.off": ["▶", "Resumed"],
+};
+function evRow(e, fresh) {
+  const [ic, text] = EV[e.action] || ["•", e.action.replace(/[._]/g, " ")];
+  const p = e.payload || {};
+  const why = p.failures ? p.failures.map(friendlyFailure).join("; ")
+    : ["state.RENDERED", "state.SELECTED"].includes(e.action) ? "" : (p.reason || p.error || "");
+  const who = (e.actor || "").startsWith("operator") ? "you" : "agent";
+  return `<li class="${fresh ? "fresh" : ""}"><span class="ic">${ic}</span><span>${esc(text)} ${why ? `<span class="why">· ${esc(String(why).slice(0, 140))}</span>` : ""}
+    <span class="fine"> (${who})</span></span><span class="when">${esc(ago(e.ts))}</span></li>`;
+}
+function renderFeed() {
+  $("#feed").innerHTML = S.events.length ? S.events.filter(e => e.action !== "state.RENDERING").map(e => evRow(e)).join("") : `<li class="fine">No activity yet.</li>`;
+}
+
+/* ---------- review dialog ---------- */
+let current = null, reason = "";
+async function openClip(id) {
+  const c = await api(`/api/clips/${id}`); current = c; reason = "";
+  const m = c.qa?.measurements || {};
+  const checks = [];
+  if (c.qa) {
+    (c.qa.failures || []).forEach(f => checks.push(["fail", friendlyFailure(f)]));
+    if (c.qa.passed) {
+      checks.push(["pass", `Length ${fmtDur(m.duration)}`]);
+      if (m.loudness?.integrated != null) checks.push(["pass", `Audio level ${m.loudness.integrated} LUFS`]);
+      checks.push(["pass", "No black or frozen picture"]); checks.push(["pass", "Required text and tags present"]);
+    }
+  }
+  const pos = queue.indexOf(c.id), canAct = c.state === "AWAITING_APPROVAL";
+  const reasons = ["Boring / weak hook", "Bad cut", "Audio problem", "Captions wrong", "Off-brief", "Other"];
+  $("#dlg").innerHTML = `<div class="review">
+    <div class="player">${c.video ? `<video id="vid" src="${c.video}" controls playsinline preload="auto"></video>` : `<div class="fine" style="padding:40px">Not rendered yet</div>`}</div>
+    <div class="side">
+      <div class="row" style="justify-content:space-between"><span class="fine">${pos >= 0 ? `Clip ${pos + 1} of ${queue.length}` : esc(CLIP_STATE[c.state] || c.state)}</span>
+        <div class="row"><button class="ghost" data-nav="-1" ${pos > 0 ? "" : "disabled"} title="Previous (←)">←</button><button class="ghost" data-nav="1" ${pos >= 0 && pos < queue.length - 1 ? "" : "disabled"} title="Next (→)">→</button>
+        <button class="ghost" data-close title="Close (Esc)">✕</button></div></div>
+      <div><h2>${esc(c.title)}</h2><div class="fine">${esc(c.campaign)} · ${fmtDur(c.duration)} · moment score ${c.score != null ? Math.round(c.score * 100) : "–"}/100</div></div>
+      ${checks.length ? `<div><div class="label"><span>Automatic checks</span></div><div class="checks">${checks.map(([k, t]) => `<div class="check ${k}">${esc(t)}</div>`).join("")}</div></div>` : ""}
+      <div><div class="label"><span>Caption (edit before approving)</span><span id="capn"></span></div>
+        <textarea id="cap" ${canAct ? "" : "readonly"}>${esc(c.caption || "")}</textarea></div>
+      ${canAct ? `
+      <div id="rejectBox" hidden><div class="label"><span>Why? (helps the agent pick better clips)</span></div>
+        <div class="reasons">${reasons.map(r => `<button data-reason="${esc(r)}" aria-pressed="false">${esc(r)}</button>`).join("")}</div>
+        <div class="row" style="margin-top:8px"><button class="danger" data-confirmreject>Reject clip</button></div></div>
+      <div class="bar-actions"><button class="ok" data-approve>✓ Approve <kbd style="color:inherit;border-color:rgba(0,0,0,.25)">A</kbd></button>
+        <button class="danger" data-reject>Reject <kbd>R</kbd></button><span class="spacer"></span><span class="fine">${pos >= 0 ? `${queue.length - pos - 1} more after this` : ""}</span></div>
+      <p class="fine" style="margin:0">Approving means you watched this preview and are happy for it to go out from your own account. The final edit then adds one-word captions placed off the subject, a colour grade and light sound effects to the same cut. ${S.overview.settings.autonomy === "L1" ? "You'll post it yourself from the Ready to post tab." : ""}</p>` : ""}
+      <details><summary>What was said</summary><pre>${esc(c.transcript || "")}</pre></details>
+      <details><summary>History</summary><pre>${esc(c.events.map(e => `${e.ts.slice(0, 16).replace("T", " ")}  ${e.actor.startsWith("operator") ? "you" : "agent"}  ${(EV[e.action] || [0, e.action])[1]}`).join("\n"))}</pre></details>
+    </div></div>`;
+  const cap = $("#cap"); const upd = () => $("#capn").textContent = `${cap.value.length} characters`; cap.oninput = upd; upd();
+  if (!$("#dlg").open) $("#dlg").showModal();
+}
+async function approveCurrent() {
+  if (!current) return;
+  const id = current.id, next = nextId(id);
+  const r = await post(`/api/clips/${id}/approve`, { caption: $("#cap").value });
+  toast(r.result === "FINISHING" ? "Approved ✓ Applying the final edit now; it lands in Ready to post in a few minutes."
+      : S.overview.settings.autonomy === "L1" ? "Approved ✓ Find it under Ready to post." : "Approved ✓ Scheduled for posting.");
+  await refresh(); next ? openClip(next) : $("#dlg").close();
+}
+async function rejectCurrent() {
+  if (!current) return;
+  const id = current.id, next = nextId(id);
+  await post(`/api/clips/${id}/reject`, { note: reason });
+  toast("Rejected."); await refresh(); next ? openClip(next) : $("#dlg").close();
+}
+function nextId(id) { const i = queue.indexOf(id); return queue[i + 1] || (i > 0 ? queue[i - 1] : null); }
+
+/* ---------- small forms ---------- */
+function form(html, onSubmit) {
+  const d = $("#formDlg"); d.innerHTML = `<form class="form" method="dialog">${html}<div class="row" style="justify-content:flex-end"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="ok">Save</button></div></form>`;
+  d.showModal();
+  d.onclose = async () => { if (d.returnValue === "ok") await onSubmit(new FormData($("form", d))); };
+}
+function ask(title, text, okLabel, fn) {
+  form(`<h3>${esc(title)}</h3><p class="fine" style="margin:0">${esc(text)}</p>`, fn);
+  $("#formDlg .primary").textContent = okLabel;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("button, [data-open], a[data-open]"); if (!t) return;
+  const d = t.dataset;
+  if (d.open) { ev.preventDefault(); openClip(d.open); return; }
+  if (d.tabgo) { selectTab(d.tabgo); return; }
+  if ("close" in d) { $("#dlg").close(); return; }
+  if (d.nav) { const i = queue.indexOf(current.id) + Number(d.nav); if (queue[i]) openClip(queue[i]); return; }
+  if ("approve" in d) return approveCurrent();
+  if ("reject" in d) { $("#rejectBox").hidden = false; return; }
+  if (d.reason) { reason = d.reason; $$("[data-reason]").forEach(b => b.setAttribute("aria-pressed", b === t)); return; }
+  if ("confirmreject" in d) return rejectCurrent();
+  if (d.copylink) { await navigator.clipboard.writeText(d.copylink); toast("Post link copied. Paste it in Content Rewards."); return; }
+  if (d.igpost) return openPost(d.igpost);
+  if (d.copytext) { await navigator.clipboard.writeText(d.copytext); toast("Copied"); return; }
+  if (d.hold) { await post(`/api/accounts/${d.hold}/hold`, { on: !!d.on }); toast(d.on ? "Paused. Its queue is kept." : "This account may post again"); return refresh(); }
+  if (d.unqueue) { await post(`/api/posts/${d.unqueue}/unqueue`); toast("Taken out of the queue"); return refresh(); }
+  if (d.igoff) return ask("Disconnect this Instagram account?", "The agent forgets its token and can't post to it until you connect it again.", "Disconnect",
+    async () => { await post(`/api/instagram/${d.igoff}/disconnect`); toast("Disconnected"); refresh(); });
+  if (d.copy) { const c = S.clips.find(x => x.id === d.copy); await navigator.clipboard.writeText(c?.caption || ""); toast("Caption copied"); return; }
+  if (d.posted) {
+    const box = t.closest(".ready"), url = $("[data-url]", box).value.trim(), account_id = $("[data-acc]", box).value;
+    if (!url.startsWith("https://")) { toast("Paste the full https:// link of your post first"); return; }
+    await post(`/api/clips/${d.posted}/posted`, { url, account_id });
+    toast("Recorded ✓ Now submit it in Content Rewards."); await refresh(); selectTab("payouts"); return;
+  }
+  if (d.act === "accept") return ask("Joined in Content Rewards?", "Confirm you joined this campaign and accepted its terms inside Content Rewards.", "Yes, I joined",
+    async () => { await post(`/api/campaigns/${d.id}/accept`); toast("Campaign active"); refresh(); });
+  if (d.act === "reapprove") return ask("Rules reviewed?", "Confirm you read the changed rules and the agent may continue with this campaign.", "Continue campaign",
+    async () => { await post(`/api/campaigns/${d.id}/reapprove`); refresh(); });
+  if (d.act === "confirmSub") return ask("Submitted?", "Confirm you submitted this post in Content Rewards.", "Yes, submitted",
+    async () => { await post(`/api/submissions/${d.id}/confirm`); toast("Marked as submitted"); refresh(); });
+  if (d.act === "findGo") { const x = S.found.find(f => f.id === d.id);
+    return ask("Go with this campaign?", `Next: open "${x?.title}" in Content Rewards, join it and accept its terms. Then come back to Campaigns and press "I joined it in CR". I'll read its rules and footage and start clipping.`, "Go with it",
+      async () => { await post(`/api/discover/${d.id}/go`); toast("Added. Join it in Content Rewards, then press I joined."); await refresh(); selectTab("campaigns"); }); }
+  if (d.act === "findSkip") { await post(`/api/discover/${d.id}/skip`); toast("Skipped. It won't be suggested again."); refresh(); return; }
+  if (d.act === "resolve") { await post(`/api/incidents/${d.id}/resolve`); refresh(); return; }
+  if (d.act === "review") return form(`<h3>Result from Content Rewards</h3>
+      <label class="fine">Outcome<select name="outcome"><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+      <label class="fine">Verified views (optional)<input name="views" type="number" min="0"></label>
+      <label class="fine">Earnings in USD (optional)<input name="earnings" type="number" min="0" step="0.01"></label>
+      <label class="fine">Rejection reason (if rejected)<input name="reason"></label>`,
+    async (f) => { const body = { outcome: f.get("outcome"), reason: f.get("reason") || "" };
+      if (f.get("views")) body.views = parseInt(f.get("views"), 10); if (f.get("earnings")) body.earnings_usd = parseFloat(f.get("earnings"));
+      await post(`/api/submissions/${d.id}/review`, body); toast("Saved"); refresh(); });
+});
+document.addEventListener("change", async (ev) => {
+  const id = ev.target.dataset?.task; if (!id) return;
+  await post(`/api/tasks/${id}/done`); toast("Done ✓"); refresh();
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.matches("[data-open]") && ev.key === "Enter") { openClip(ev.target.dataset.open); return; }
+  if (!$("#dlg").open || ev.target.matches("textarea, input, select")) return;
+  const v = $("#vid");
+  if (ev.key === "a" || ev.key === "A") { ev.preventDefault(); approveCurrent(); }
+  else if (ev.key === "r" || ev.key === "R") { const b = $("#rejectBox"); if (b) b.hidden = false; }
+  else if (ev.key === "ArrowRight") $("[data-nav='1']")?.click();
+  else if (ev.key === "ArrowLeft") $("[data-nav='-1']")?.click();
+  else if (ev.key === " " && v) { ev.preventDefault(); v.paused ? v.play() : v.pause(); }
+});
+$("#dlg").addEventListener("close", () => { const v = $("#vid"); if (v) v.pause(); current = null; });
+$("#findAdd").onclick = async () => {
+  const url = $("#findUrl").value.trim();
+  if (!url.startsWith("https://")) { toast("Paste the full https:// link of the campaign"); return; }
+  await post("/api/discover/link", { url }); $("#findUrl").value = ""; toast("Added. Ask Claude to read its details."); refresh();
+};
+$("#findRefresh").onclick = async () => { const r = await post("/api/discover/refresh"); toast(r.message); refresh(); };
+$("#approveAll").onclick = () => {
+  const ids = [...queue], by = {}; S.clips.filter(c => ids.includes(c.id)).forEach(c => by[c.campaign] = (by[c.campaign] || 0) + 1);
+  ask(`Approve all ${ids.length} clips?`, `${Object.entries(by).map(([k, n]) => `${n} from ${k}`).join(", ")}. They all get the final edit, about 5 to 10 minutes each. Nothing is posted until you queue it or Autopilot does. Clips you haven't watched may break a brand's rules.`,
+    `Approve ${ids.length}`, async () => { const r = await post("/api/clips/approve-all", { ids });
+      toast(`Approved ${r.approved}${r.failed.length ? `. ${r.failed.length} not approved (${r.failed[0]})` : ""}`); refresh(); });
+};
+$("#kill").onclick = () => {
+  const halted = S.overview?.settings.halt;
+  if (halted) { post("/api/halt", { on: false }).then(() => { toast("Resumed"); refresh(); }); return; }
+  ask("Pause everything?", "Stops the agent right away. Clips in the posting queue stay there and wait until you resume.", "Pause",
+    async () => { await post("/api/halt", { on: true, reason: "dashboard" }); toast("Paused"); refresh(); });
+};
+
+/* ---------- tabs ---------- */
+function selectTab(name) {
+  $$("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  $$(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + name));
+  history.replaceState(null, "", "#" + name);
+}
+$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) selectTab(b.dataset.tab); });
+if (location.hash.slice(1)) selectTab(location.hash.slice(1));
+
+/* ---------- live updates ---------- */
+let pending = null;
+function connect() {
+  const es = new EventSource("/events/stream");
+  es.onopen = () => { $("#live").classList.add("live-on"); $("#livetxt").textContent = "Live"; };
+  es.onerror = () => { $("#live").classList.remove("live-on"); $("#livetxt").textContent = "Reconnecting…"; };
+  es.onmessage = () => { clearTimeout(pending); pending = setTimeout(() => { if (!$("#dlg").open && !$("#formDlg").open && !$("#postDlg").open) refresh(); }, 600); };
+}
+setInterval(() => { if (!$("#dlg").open) renderFeed(); }, 60000);   // keep "x min ago" fresh
+refresh(); connect();
+</script>
+</body>
+</html>
