@@ -26,7 +26,7 @@ from . import captions
 SKILL_DIR = Path(os.environ.get("VIDEO_EDIT_SKILL", Path.home() / ".claude" / "skills" / "video-edit"))
 YEL = "#FAE67A"
 BOLD_F = "contrast(1.07) saturate(.9) brightness(.97)"      # looks.md: bold grade
-SFX_LEN = {"whoosh-short": .57, "pop": .72}
+SFX_LEN = {"whoosh-short": .57, "pop": .72, "impact-bass-1": 1.2}
 SFX_GAIN = 0.75                                             # SKILL.md hard rule 4
 # Multi-word rows (campaign rule caption_words > 1): one row in the top band, between the campaign tag (ends ~y 310)
 # and the stream's own banner (~y 437).
@@ -174,8 +174,8 @@ def _one_word(groups: list[list[Row]], dur: float, box: bool = False, y: int = c
 
 
 def compose(words: list[dict], dur: float, rules: dict, safe: bool = False,
-            hook_top: int = TITLE_TOP, caption_y: int = captions.CAPTION_Y) -> tuple[str, list[float]]:
-    """-> (index.html, punch times)."""
+            hook_top: int = TITLE_TOP, caption_y: int = captions.CAPTION_Y, extra: dict | None = None) -> tuple[str, list[float]]:
+    """-> (index.html, punch times). `extra` adds a look's own css, body, tweens and sounds (name, time, volume); its sounds replace the usual ones."""
     brand = {re.sub(r"[^a-z0-9]", "", h.lower()) for h in rules.get("required_hashtags") or []}
     brand |= {re.sub(r"[^a-z0-9]", "", b.lower()) for b in rules.get("brand_words") or []}
     per = int(rules.get("caption_words", 1))
@@ -224,7 +224,10 @@ def compose(words: list[dict], dur: float, rules: dict, safe: bool = False,
         tw.append(f"gsap.set('#flash',{{autoAlpha:0}});tl.set('#flash',{{autoAlpha:.75}},{cold:.3f});"
                   f"tl.to('#flash',{{autoAlpha:0,duration:.18}},{cold + .03:.3f});")
 
-    sfx = [("whoosh-short", .10, .25)] + ([("whoosh-short", max(.7, cold - .12), .25)] if cold else []) + [("pop", t, .18) for t in punches]
+    if extra:
+        body += extra["body"]
+        tw += extra["tweens"]
+    sfx = [(n, t, v / SFX_GAIN) for n, t, v in extra["sfx"]] if extra else [("whoosh-short", .10, .25)] + ([("whoosh-short", max(.7, cold - .12), .25)] if cold else []) + [("pop", t, .18) for t in punches]
     audio, lanes = [], []
     for k, (name, t, vol) in enumerate(sorted(sfx, key=lambda x: x[1])):
         d = min(SFX_LEN[name], dur - t)
@@ -248,7 +251,7 @@ def compose(words: list[dict], dur: float, rules: dict, safe: bool = False,
 <meta name="viewport" content="width=1080, height=1920" />
 <link rel="stylesheet" href="assets/fonts/fonts.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
-<style>{CSS}</style>
+<style>{CSS}{extra['css'] if extra else ''}</style>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{dur:.3f}" data-width="1080" data-height="1920">
@@ -317,7 +320,7 @@ SAFE_GUIDE = ('<div style="position:absolute;inset:0;z-index:99;pointer-events:n
 
 
 def build_project(proj: Path, base: Path, words: list[dict], start: float, end: float, rules: dict,
-                  safe: bool = False, seam_y: float | None = None) -> dict:
+                  safe: bool = False, seam_y: float | None = None, caption_y: int | None = None, extra: dict | None = None) -> dict:
     """Write a HyperFrames project for one clip. `words` are transcript words in source time. `seam_y` is where
     the app panel meets the footage in stacked clips; the opening title goes there."""
     tpl = SKILL_DIR / "assets" / "template"
@@ -329,8 +332,10 @@ def build_project(proj: Path, base: Path, words: list[dict], start: float, end: 
     shutil.copyfile(base, proj / "assets" / "aroll.mp4")
     dur = end - start
     ws = _clean(words, start, end, rules.get("mask_profanity", True))
-    hook_top, caption_y = TITLE_TOP, captions.CAPTION_Y
-    if rules.get("caption_style") == "box":
+    fixed, hook_top, caption_y = caption_y, TITLE_TOP, captions.CAPTION_Y
+    if fixed is not None:                            # a look with its own layout
+        caption_y = fixed
+    elif rules.get("caption_style") == "box":
         pb = price_box_rects(base)                   # brief: never cover the green price box
         if pb:
             hook_top = TITLE_LOW if pb[0][1] < 470 else TITLE_ABOVE_CARD
@@ -343,7 +348,7 @@ def build_project(proj: Path, base: Path, words: list[dict], start: float, end: 
         # misses people in hats and glasses, so a fixed spot is safer there.
         y = int(seam_y) - 30 if seam_y is not None else placement.plan_title(base, OPEN_TITLE_S, w, h)
         hook_top = y - h // 2
-    page, punches = compose(ws, dur, rules, safe=safe, hook_top=hook_top, caption_y=caption_y)
+    page, punches = compose(ws, dur, rules, safe=safe, hook_top=hook_top, caption_y=caption_y, extra=extra)
     (proj / "index.html").write_text(page, encoding="utf-8", newline="\n")
     return {"duration": dur, "words": len(ws), "punches": [round(p, 2) for p in punches]}
 

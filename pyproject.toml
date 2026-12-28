@@ -34,7 +34,7 @@ agent = "clipagent.cli:main"
 include = ["clipagent*"]
 
 [tool.setuptools.package-data]
-clipagent = ["api/static/*"]
+clipagent = ["api/static/*", "media/*.ps1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -11,10 +11,12 @@ worker tick from finishing the same clip twice.
 """
 from __future__ import annotations
 
+import json
 import threading
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 from sqlalchemy import select
 
@@ -93,17 +95,38 @@ def claim(clip_id: uuid.UUID) -> dict | None:
                     preview_key=info.get("preview_key") or clip.render_key)
         st = storage()
         return {"clip_id": clip.id, "src": st.path(asset.storage_key), "start": cand.start_s, "end": cand.end_s,
-                "words": clip_words(cand, t, camp.rules_json), "max_len": float(camp.max_len_s or 60),
+                "words": clip_words(cand, t, camp.rules_json), "all_words": clip_words(SimpleNamespace(start_s=0.0, end_s=1e9, scores={}), t, camp.rules_json), "max_len": float(camp.max_len_s or 60),
                 "min_len": float(camp.min_len_s or 0),
                 "teaser": (cand.scores or {}).get("teaser"),
                 "rules": {**(camp.rules_json or {}), "_hook": clip.title or ""},
                 "out_dir": st.dir(f"clips/{clip.id}")}
 
 
+def _auction_look(job: dict, log=print) -> dict | None:
+    """Card auctions: price box, live bid and countdown (media/auction.py). None = nothing to read, use the ordinary look.
+    clips/<id>/auction_plan.json, if there, holds hand-picked parts and titles."""
+    from .media import auction
+    out_dir, final = job["out_dir"], job["out_dir"] / "final.mp4"
+    plan = out_dir / "auction_plan.json"
+    try:
+        info = auction.make(job["src"], job["start"], job["end"], job.get("all_words") or job["words"], job["rules"], out_dir / "finish", final,
+                            min_len=job.get("min_len") or 0, max_len=job.get("max_len", 60),
+                            plan=json.loads(plan.read_text(encoding="utf-8")) if plan.exists() else None)
+    except Exception as e:  # noqa: BLE001
+        log(f"  auction look not possible, using the ordinary one: {e}")
+        return None
+    if not info:
+        return None
+    rd.thumbnail(final, out_dir / "thumb.jpg", at=min(1.5, info["duration"] / 2))
+    return {"path": final, "punches": info["punches"], "cut_s": round(max(0.0, job["end"] - job["start"] - info["duration"]), 1)}
+
+
 def render_job(job: dict, log=print) -> dict:
     """The slow part, no database: caption-free base -> HyperFrames bold edit -> final.mp4."""
     t0 = time.time()
     src, out_dir, rules = job["src"], job["out_dir"], job["rules"]
+    if rules.get("card_auctions") and (done := _auction_look(job, log)):
+        return {**done, "secs": round(time.time() - t0)}
     pr = ff.probe(src)
     rf = rf_mod.for_rules(src, job["start"], job["end"], pr.width, pr.height, rules)   # same as the preview
     proj = out_dir / "finish"
