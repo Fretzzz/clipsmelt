@@ -157,7 +157,7 @@ def view(s: Session, now: datetime | None = None) -> list[dict]:
                 times.append(eta)
             out.append({"id": str(p.id), "clip_id": str(p.clip_id), "account": "@" + acct.handle.lstrip("@"),
                         "platform": acct.platform, "held": held,
-                        "status": p.status, "eta": eta.isoformat() if eta else None, "error": p.last_error})
+                        "status": p.status, "eta": eta.astimezone(timezone.utc).isoformat() if eta else None, "error": p.last_error})
     return sorted(out, key=lambda x: x["eta"] or "9")
 
 
@@ -300,10 +300,11 @@ def last_beat(s: Session) -> datetime | None:
 
 
 def run_forever(every: int = 60, log=print, power_off: bool = False) -> None:
-    from . import autopilot, cr_submit, poweroff
+    from . import autopilot, cr_submit, poweroff, tidy
     from .backup import backup_if_due
     daily = 0.0
-    steps = [beat, lambda: run_once(log=log), lambda: cr_submit.run_due(log=log), lambda: autopilot.step(log=log)]
+    steps = [beat, lambda: run_once(log=log), lambda: cr_submit.run_due(log=log), lambda: autopilot.step(log=log),
+             lambda: tidy.run_once(log=log)]
     if power_off:
         night = poweroff.PowerOff()
         steps.append(lambda: night.step(log=log))

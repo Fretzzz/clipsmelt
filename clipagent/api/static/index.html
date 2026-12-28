@@ -809,7 +809,7 @@ async function openClip(id) {
   const pos = queue.indexOf(c.id), canAct = c.state === "AWAITING_APPROVAL";
   const reasons = ["Boring / weak hook", "Bad cut", "Audio problem", "Captions wrong", "Off-brief", "Other"];
   $("#dlg").innerHTML = `<div class="review">
-    <div class="player">${c.video ? `<video id="vid" src="${c.video}" controls playsinline autoplay loop preload="auto"></video>` : `<div class="fine" style="padding:40px">Not rendered yet</div>`}</div>
+    <div class="player">${c.video ? `<video id="vid" src="${c.video}" controls playsinline autoplay loop preload="auto"></video>` : `<div class="fine" style="padding:40px">${c.qa?.files_deleted ? "Posted, so its video file was deleted" : "Not rendered yet"}</div>`}</div>
     <div class="side2">
       <div class="row" style="justify-content:space-between"><span class="fine">${pos >= 0 ? `Clip ${pos + 1} of ${queue.length}` : esc(CLIP_STATE[c.state] || c.state)}</span>
         <div class="row"><button class="ghost" data-nav="-1" ${pos > 0 ? "" : "disabled"} title="Previous (←)" aria-label="Previous">${ic("left")}</button><button class="ghost" data-nav="1" ${pos >= 0 && pos < queue.length - 1 ? "" : "disabled"} title="Next (→)" aria-label="Next">${ic("right")}</button>

@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from clipagent import instagram_connect as igc
@@ -83,6 +83,21 @@ def test_two_clips_keep_order_and_spacing(session, q):
     v = posting.view(session)
     assert [x["clip_id"] for x in v] == [str(q.clip.id), str(b.id)] and v[0]["eta"] < v[1]["eta"]
     assert _run() == 1 and q.sent == [str(q.clip.id)]
+
+
+def test_queue_is_in_time_order_across_time_zones(session, q, monkeypatch):
+    """Peak hours come back on New York's clock, other times in UTC: the earlier moment still comes first."""
+    from clipagent.models import Approval
+    b = make_clip(session, q.camp, state="READY_MANUAL", caption="")
+    session.add(Approval(entity_type="clip", entity_id=b.id, kind="CLIP", decision="approved", decided_at=utcnow()))
+    b.fingerprint = "ffff0000ffff0000"
+    session.flush()
+    posting.enqueue(session, b, q.acct, q.cap)
+    session.commit()
+    ny = timezone(timedelta(hours=-5))
+    moments = iter([datetime(2026, 12, 28, 17, 0, tzinfo=ny), datetime(2026, 12, 28, 21, 0, tzinfo=timezone.utc)])
+    monkeypatch.setattr(posting, "good_time", lambda *a: next(moments))
+    assert [v["eta"] for v in posting.view(session)] == ["2026-12-28T21:00:00+00:00", "2026-12-28T22:00:00+00:00"]
 
 
 def test_lost_connection_is_checked_before_retrying(q, monkeypatch):

@@ -66,6 +66,7 @@ class Settings:
     approval_reminder_h: int = 12
     approval_expire_h: int = 48
     raw_source_retention_days: int = 30
+    delete_posted_clips: bool = False    # once posted everywhere and submitted (tidy.py)
 
     @property
     def media_dir(self) -> Path:
@@ -95,6 +96,7 @@ def get_settings() -> Settings:
         autonomy_level=level,
         dry_run=_bool("DRY_RUN", True),
         auto_publish=_bool("AUTO_PUBLISH", False),
+        delete_posted_clips=_bool("DELETE_POSTED_CLIPS", False),
         browser_assist=False,
         database_url=db,
         data_dir=data_dir,

@@ -117,7 +117,7 @@ def _row_clip(s, c: Clip) -> dict:
     return {"id": _id(c.id), "state": c.state, "title": c.title, "caption": c.caption_text,
             "campaign": camp.title, "campaign_id": _id(camp.id), "duration": c.duration_s,
             "score": (cand.scores or {}).get("total"), "scores": cand.scores, "qa": c.qa_report,
-            "video": f"/media/{c.render_key}" if c.render_key else None, "thumb": thumb,
+            "video": f"/media/{c.render_key}" if storage().exists(c.render_key) else None, "thumb": thumb,
             "transcript": cand.transcript, "window": [cand.start_s, cand.end_s],
             "updated_at": c.updated_at.isoformat() if c.updated_at else None,
             "last_error": c.last_error}
