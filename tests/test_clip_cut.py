@@ -85,3 +85,14 @@ def test_spoken_words_deduped_and_capped():
               {"w": "on", "s": 4.0, "e": 7.0, "p": 0.99}]
     got = clip_words(ClipCandidate(start_s=0, end_s=10, scores={}), {"words": speech})
     assert len(got) == 2 and got[1]["e"] == 4.9
+
+
+def test_caption_gets_every_required_tag_the_template_leaves_out(session):
+    from clipagent.pipeline import build_caption
+    rules = {"required_hashtags": ["#ad", "#acme"], "required_mentions": ["@acme"], "required_phrases": ["Acme Cup"],
+             "caption_template": "#ad {title}"}
+    camp = make_campaign(session, rules=rules)
+    text = build_caption("Last throw wins", camp)
+    assert text == "#ad Last throw wins | Acme Cup\n\n#acme @acme"
+    assert policy.missing_required_text(text, rules) == []
+    assert build_caption("The Acme Cup final", camp).startswith("#ad The Acme Cup final\n")      # nothing said twice

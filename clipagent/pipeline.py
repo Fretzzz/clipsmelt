@@ -18,6 +18,7 @@ from .media import reframe as rf_mod
 from .media import tighten
 from .media import transcribe as tr
 from .models import Campaign, Clip, ClipCandidate, SourceAsset, utcnow
+from .policy import missing_required_text
 from .retry import MAX_ATTEMPTS
 from .storage import storage
 from .transitions import transition
@@ -101,7 +102,14 @@ def build_caption(title: str, camp: Campaign) -> str:
     ments = [m if m.startswith("@") else f"@{m}" for m in rules.get("required_mentions", [])]
     template = rules.get("caption_template") or "{title}\n\n{mentions} {hashtags}"
     text = template.format(title=title, hashtags=" ".join(tags), mentions=" ".join(ments))
-    return "\n".join(" ".join(line.split()) for line in text.split("\n")).strip()
+    text = "\n".join(" ".join(line.split()) for line in text.split("\n")).strip()
+    # a campaign's own template may leave out something its brief requires: add it instead of failing QA
+    missing = missing_required_text(text, rules)
+    for phrase in (m.strip('"') for m in missing if m.startswith('"')):
+        first, nl, rest = text.partition("\n")
+        text = f"{first} | {phrase}{nl}{rest}"
+    extra = " ".join(m for m in missing if not m.startswith('"'))
+    return f"{text}\n\n{extra}" if extra else text
 
 
 # ------------------------------------------------------------------ edit + QA
