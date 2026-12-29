@@ -534,6 +534,14 @@ def accept(cid: str):
         return {"result": "ACTIVE"}
 
 
+@app.post("/api/campaigns/{cid}/recorded")
+def analytics_recorded(cid: str):
+    from .. import analytics
+    with session_scope() as s:
+        analytics.recorded(s, s.get(Campaign, _uuid(cid)), "operator:dashboard")
+        return {"result": "ok"}
+
+
 @app.post("/api/campaigns/{cid}/reapprove")
 def reapprove(cid: str):
     with session_scope() as s:

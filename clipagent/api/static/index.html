@@ -405,11 +405,12 @@ function render() {
 const countReview = () => S.clips.filter(c => c.state === "AWAITING_APPROVAL").length;
 function setBadge(id, n, hot) { const b = $("#b-" + id); b.textContent = n; b.className = "badge" + (hot && n ? " hot" : "") + (n ? "" : " zero"); }
 function askTitle(a) { return { TERMS:"Join this campaign in Content Rewards", RULES_CHANGED:"A campaign changed its rules", SUBMISSION:"Submit a post in Content Rewards",
-  HEALTH:"An account needs attention", PERMISSION:"Footage permission needed" }[a.kind] || "Something needs you"; }
+  HEALTH:"An account needs attention", PERMISSION:"Footage permission needed", ANALYTICS:"Record your YouTube analytics" }[a.kind] || "Something needs you"; }
 function askButton(a) {
   if (a.kind === "TERMS") return `<button class="primary" data-act="accept" data-id="${a.entity_id}">I joined it in CR</button>`;
   if (a.kind === "RULES_CHANGED") return `<button class="primary" data-tabgo="campaigns">See what changed</button>`;
   if (a.kind === "SUBMISSION") return `<button class="primary" data-tabgo="payouts">Open submissions</button>`;
+  if (a.kind === "ANALYTICS") return `<button class="primary" data-act="recorded" data-id="${a.entity_id}">I sent the recording</button>`;
   return `<button data-tabgo="accounts">Open</button>`;
 }
 
@@ -901,6 +902,7 @@ document.addEventListener("click", async (ev) => {
     return ask("Go with this campaign?", `Next: open "${x?.title}" in Content Rewards, join it and accept its terms. Then come back to Campaigns and press "I joined it in CR". I'll read its rules and footage and start clipping.`, "Go with it",
       async () => { await post(`/api/discover/${d.id}/go`); toast("Added. Join it in Content Rewards, then press I joined."); await refresh(); selectTab("campaigns"); }); }
   if (d.act === "findSkip") { await post(`/api/discover/${d.id}/skip`); toast("Skipped. It won't be suggested again."); refresh(); return; }
+  if (d.act === "recorded") { await post(`/api/campaigns/${d.id}/recorded`); toast("Good. The reminder is gone."); refresh(); return; }
   if (d.act === "resolve") { await post(`/api/incidents/${d.id}/resolve`); refresh(); return; }
   if (d.act === "review") return form(`<h3>Result from Content Rewards</h3>
       <label class="fine">Outcome<select name="outcome"><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>

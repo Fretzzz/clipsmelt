@@ -264,7 +264,7 @@ class Approval(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     entity_type: Mapped[str] = mapped_column(String(40))
     entity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
-    kind: Mapped[str] = mapped_column(String(40))   # CLIP|CLIP_BATCH|TERMS|SUBMISSION|HEALTH|RULES_CHANGED|REAUTH|PERMISSION|SAFETY
+    kind: Mapped[str] = mapped_column(String(40))   # CLIP|CLIP_BATCH|TERMS|SUBMISSION|HEALTH|RULES_CHANGED|REAUTH|PERMISSION|SAFETY|ANALYTICS
     summary: Mapped[str | None] = mapped_column(Text)
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
