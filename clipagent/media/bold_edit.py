@@ -228,6 +228,8 @@ def compose(words: list[dict], dur: float, rules: dict, safe: bool = False,
         body += extra["body"]
         tw += extra["tweens"]
     sfx = [(n, t, v / SFX_GAIN) for n, t, v in extra["sfx"]] if extra else [("whoosh-short", .10, .25)] + ([("whoosh-short", max(.7, cold - .12), .25)] if cold else []) + [("pop", t, .18) for t in punches]
+    if rules.get("original_audio"):     # the brief allows only the footage's own sound
+        sfx = []
     audio, lanes = [], []
     for k, (name, t, vol) in enumerate(sorted(sfx, key=lambda x: x[1])):
         d = min(SFX_LEN[name], dur - t)

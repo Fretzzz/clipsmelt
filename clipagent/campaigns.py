@@ -22,7 +22,7 @@ RULE_FIELDS = ("platforms", "min_len_s", "max_len_s", "language", "requires_fan_
 NON_RULE_KEYS = ("sources", "fit", "caption_font", "caption_accent", "look", "discovery",
                  "speech_filter", "caption_skip_words", "caption_words", "hashtags",
                  "caption_style", "autopilot_cautions", "fallback_titles", "ending_words",
-                 "open_title", "cold_open", "card_auctions")   # edit settings, not brand rules
+                 "open_title", "cold_open", "card_auctions", "original_audio")   # edit settings, not brand rules
 
 
 class CampaignSource(Protocol):

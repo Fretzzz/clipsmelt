@@ -49,3 +49,10 @@ def test_a_word_cut_by_the_start_does_not_leak_into_the_opening(tmp_path):
     _, words, _, added = cold_open.apply(v, cut + WORDS, 100.0, 112.0, 45, teaser=8.0)
     assert added == 1.5 and [w["w"] for w in words] == ["wow", "spin", "spin", "wow"]
     assert words[1]["s"] == 101.5
+
+
+def test_original_audio_campaigns_get_no_added_sounds():
+    rules = {"_hook": "One axe decides it", "open_title": True, "_cold_open_s": 1.5}
+    words = [{"t": "dodge", "s": 2.0, "e": 2.4}]
+    assert 'src="assets/sfx/' in be.compose(words, 15, rules)[0]
+    assert 'src="assets/sfx/' not in be.compose(words, 15, {**rules, "original_audio": True})[0]

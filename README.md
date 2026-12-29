@@ -53,6 +53,7 @@ flowchart LR
 | ✂️ **Edits for the feed** | Best 1.5 seconds first, a short title with the stakes, 9:16 framing and levelled sound |
 | 🤫 **Cuts the silences** | Only the parts where somebody talks or reacts stay in, with captions kept in time |
 | 🔨 **Shows the bidding** | For live card auctions: reads the bid and countdown off the stream and shows them big, under titles that build suspense. Add `"card_auctions": true` to the campaign's rules (Windows) |
+| 🔇 **Respects sound rules** | Some briefs allow only the footage's own sound. Add `"original_audio": true` to the campaign's rules and no effects are added |
 | 💬 **Captions every word** | One word at a time, always in the same spot in the lower middle |
 | ✅ **Checks the rules** | Length, required tags, banned topics, repeats and loudness, before anything can go out |
 | 📅 **Posts at peak hours** | Only in the hours each platform is expected to get the most views, with daily limits and gaps between posts |
