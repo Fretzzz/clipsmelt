@@ -22,7 +22,7 @@ from . import accounts, audit
 from . import instagram_connect as igc
 from .config import get_settings
 from .db import session_scope
-from .models import Clip, OAuthCredential, PlatformAccount, Post, SystemFlag, utcnow
+from .models import Campaign, Clip, OAuthCredential, PlatformAccount, Post, SystemFlag, utcnow
 from .notifier import notify
 from .policy import is_halted, on_hold
 
@@ -216,8 +216,9 @@ def _announce(clip: Clip, post: Post) -> None:
                       "Submit it in Content Rewards within 30 minutes, or it earns nothing."), post.url)
 
 
-def run_once(now: datetime | None = None, log=print) -> int:
-    """One pass: settle unknown posts, then publish at most one clip per account. Returns how many went out."""
+def run_once(now: datetime | None = None, log=print, blocked=None) -> int:
+    """One pass: settle unknown posts, then publish at most one clip per account. Returns how many went out.
+    blocked(campaign url) says why a clip couldn't be submitted right now; such clips keep waiting."""
     now = now or utcnow()
     with session_scope() as s:
         if is_halted(s):
@@ -230,7 +231,7 @@ def run_once(now: datetime | None = None, log=print) -> int:
         account_ids = list(s.scalars(select(Post.account_id).where(Post.status == "QUEUED").distinct()).all())
     sent = 0
     for aid in account_ids:
-        pid = _claim_next(aid, now, log)
+        pid = _claim_next(aid, now, log, blocked)
         if pid is None:
             continue
         igc.publish_claimed(pid)
@@ -250,7 +251,7 @@ def run_once(now: datetime | None = None, log=print) -> int:
     return sent
 
 
-def _claim_next(account_id, now: datetime, log=print):
+def _claim_next(account_id, now: datetime, log=print, blocked=None):
     with session_scope() as s:
         acct = s.get(PlatformAccount, account_id)
         if on_hold(s, account_id):
@@ -269,6 +270,11 @@ def _claim_next(account_id, now: datetime, log=print):
                 clip.last_error = p.last_error
                 notify("warn", f"Took '{clip.title}' out of the queue: {p.last_error}")
                 continue
+            if blocked:
+                url = s.get(Campaign, clip.campaign_id).url
+                s.commit()                                # looking takes seconds: don't hold the database
+                if url and blocked(url):
+                    continue
             won = s.execute(update(Post).where(Post.id == p.id, Post.status == "QUEUED")
                             .values(status="CLAIMED", scheduled_for=now)).rowcount
             if won:
@@ -303,7 +309,7 @@ def run_forever(every: int = 60, log=print, power_off: bool = False) -> None:
     from . import autopilot, cr_submit, poweroff, tidy
     from .backup import backup_if_due
     daily = 0.0
-    steps = [beat, lambda: run_once(log=log), lambda: cr_submit.run_due(log=log), lambda: autopilot.step(log=log),
+    steps = [beat, lambda: run_once(log=log, blocked=cr_submit.blocked), lambda: cr_submit.run_due(log=log), lambda: autopilot.step(log=log),
              lambda: tidy.run_once(log=log)]
     if power_off:
         night = poweroff.PowerOff()

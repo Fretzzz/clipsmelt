@@ -420,6 +420,22 @@ def cr_login() -> None:
     sign_in(click.echo)
 
 
+@main.command("cr-notice")
+def cr_notice() -> None:
+    """Read a campaign's new notice and agree to it, so its clips can be posted and submitted again."""
+    from .cr_submit import NEW_NOTICE, approve_notice
+    with session_scope() as s:
+        new = s.get(SystemFlag, NEW_NOTICE)
+        if not new:
+            click.echo("No new notice.")
+            return
+        click.echo(new.value["text"] + "\n")
+        if click.confirm("Have you read this, and should ClipSmelt confirm it for you when it submits?"):
+            approve_notice(s, new.value["text"])
+            s.delete(new)
+            click.echo("Saved. Waiting clips go out within half an hour, in their usual hours.")
+
+
 @main.command("cr-session-import", hidden=True)
 def cr_session_import() -> None:
     """Store a Content Rewards sign-in made on your PC (read from standard input; used by deploy/move.py)."""

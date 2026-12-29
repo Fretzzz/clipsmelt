@@ -60,6 +60,14 @@ def test_queued_clip_posts_by_itself_once(q):
     assert "Submit it in Content Rewards" in q.alerts[0][1]
 
 
+def test_a_clip_that_cannot_be_submitted_is_not_posted(session, q):
+    q.camp.url = "https://contentrewards.com/c/campaigns/x"
+    session.commit()
+    go = lambda why: posting.run_once(utcnow(), log=lambda *_: None, blocked=lambda url: why)
+    assert go("a new notice") == 0 and q.state()[0] == "QUEUED" and not q.sent
+    assert go(None) == 1 and q.state()[0] == "PUBLISHED"
+
+
 def test_queue_waits_for_gap_and_daily_limit(session, q):
     other = make_clip(session, q.camp, state="PUBLISHED", caption="x")
     session.add(Post(clip_id=other.id, account_id=q.acct.id, platform="instagram", mode="direct", status="PUBLISHED",

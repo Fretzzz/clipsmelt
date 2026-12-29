@@ -62,3 +62,25 @@ def test_silence_is_not_success(browser):
 def test_human_check_or_signed_out_stops(browser, html):
     with pytest.raises(cr_submit.NeedsYou):
         run(browser, html, 1500)
+
+
+NOTICE = """<script>
+const d=document.querySelector('#d'), all=[...d.children]; all.forEach(e=>e.hidden=true);
+const n=document.createElement('div'); n.innerHTML='<p>Before you submit</p><p>Updated %s ago</p><p>%s</p><p>Hold the button to confirm</p><button>Hold to confirm</button>'; d.append(n);
+let t; n.querySelector('button').onmousedown=()=>t=setTimeout(()=>{n.remove(); all.forEach(e=>e.hidden=false)},1000);
+n.querySelector('button').onmouseup=()=>clearTimeout(t);
+</script>"""
+
+
+def test_only_a_notice_you_approved_is_confirmed(browser, session):
+    from clipagent.db import session_scope
+    from clipagent.models import SystemFlag
+    page = PAGE % "$('#d').hidden=true"
+    with pytest.raises(cr_submit.NewNotice, match="Link in bio") as e:
+        run(browser, page + NOTICE % ("1d", "Link in bio"))
+    assert e.value.sent == 0
+    with session_scope() as s:
+        cr_submit.approve_notice(s, s.get(SystemFlag, cr_submit.NEW_NOTICE).value["text"])
+    assert run(browser, page + NOTICE % ("3d", "Link in bio"))[0] == "submitted"        # same rules, another day
+    with pytest.raises(cr_submit.NewNotice):
+        run(browser, page + NOTICE % ("1d", "Link in bio and a new rule"))

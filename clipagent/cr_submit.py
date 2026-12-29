@@ -8,6 +8,7 @@ stops and tells you instead of trying to get past it.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import time
 from datetime import timedelta, timezone
@@ -25,10 +26,16 @@ HOME = "https://contentrewards.com/c/home"
 WINDOW = timedelta(minutes=30)          # their rule: submit within 30 minutes of posting
 MAX_TRIES = 4
 NEEDS_LOGIN = "cr_login_needed"
+NOTICES = "cr_notices_approved"
+NEW_NOTICE = "cr_notice_new"
 
 
 class NeedsYou(RuntimeError):
     """Signed out, or a human check: only you can continue."""
+
+
+class NewNotice(RuntimeError):
+    """The campaign shows rules nobody has agreed to yet."""
 
 
 class SubmitRefused(RuntimeError):
@@ -45,8 +52,47 @@ def _guard(page) -> None:
         raise NeedsYou("signed out of Content Rewards")
 
 
-def submit_on_page(page, campaign_url: str, post_url: str, wait_ms: int = 30000) -> str:
-    """Drive the form. Returns what the site said. Raises NeedsYou / SubmitRefused / anything else = temporary."""
+HOLD = "Hold to confirm"
+
+
+def notice_key(text: str) -> str:
+    """Which notice this is: its words, without "Updated 1d ago" and the button."""
+    body = re.sub(r"(?im)^\s*(updated .* ago|updated (today|yesterday|just now)|hold to confirm)\s*$", "", text.split("Hold the button")[0])
+    return hashlib.sha256(" ".join(body.split()).encode()).hexdigest()[:16]
+
+
+def approve_notice(s: Session, text: str, actor: str = "operator") -> str:
+    """You read this campaign notice and agreed; only this exact text is confirmed for you from now on."""
+    f, key = s.get(SystemFlag, NOTICES), notice_key(text)
+    s.merge(SystemFlag(key=NOTICES, value={**(f.value if f else {}), key: {"text": text[:3000], "at": utcnow().isoformat()}}))
+    audit.log(s, actor, "system", None, "cr.notice_approved", notice=key)
+    return key
+
+
+def _pass_notice(page, form) -> None:
+    """Some campaigns show rules first, with a button to hold as proof you read them."""
+    link, hold = form.get_by_label("Clip link"), form.get_by_role("button", name=re.compile(HOLD))
+    link.or_(hold).locator("visible=true").first.wait_for(state="visible", timeout=15000)
+    if link.first.is_visible():
+        return
+    text = form.inner_text()
+    with session_scope() as s:
+        f = s.get(SystemFlag, NOTICES)
+        known = bool(f and notice_key(text) in f.value)
+    if not known:
+        with session_scope() as s:
+            s.merge(SystemFlag(key=NEW_NOTICE, value={"text": text[:3000], "at": utcnow().isoformat()}))
+        raise NewNotice("the campaign shows a new notice you have to read and confirm first (agent cr-notice): "
+                        + " ".join(text.split("Hold the button")[0].split())[:600])
+    hold.first.hover()
+    page.mouse.down()
+    page.wait_for_timeout(1600)
+    page.mouse.up()
+    link.wait_for(state="visible", timeout=10000)
+
+
+def open_form(page, campaign_url: str, wait_ms: int = 30000):
+    """Up to the empty link field; nothing is sent."""
     page.goto(campaign_url, wait_until="domcontentloaded", timeout=60000)
     _guard(page)
     opener = page.get_by_role("button", name="Submit clip", exact=True).first
@@ -68,6 +114,13 @@ def submit_on_page(page, campaign_url: str, post_url: str, wait_ms: int = 30000)
             continue
     else:
         raise RuntimeError("the Submit clip form did not open")
+    _pass_notice(page, form)
+    return form
+
+
+def submit_on_page(page, campaign_url: str, post_url: str, wait_ms: int = 30000) -> str:
+    """Drive the form. Returns what the site said. Raises NeedsYou / SubmitRefused / anything else = temporary."""
+    form = open_form(page, campaign_url, wait_ms)
     form.get_by_label("Clip link").fill(post_url)
     form.get_by_role("checkbox").check(force=True)
     page.wait_for_timeout(1500)              # the site checks the link as you paste it
@@ -111,6 +164,48 @@ def submit(state: dict, campaign_url: str, post_url: str) -> tuple[str, dict]:
             return said, ctx.storage_state()
         finally:
             b.close()
+
+
+def look(state: dict, campaign_url: str) -> None:
+    """Open the form and close it again. Raises like submit()."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = _browser(p, headless=True)
+        try:
+            open_form(b.new_context(storage_state=state, viewport={"width": 1280, "height": 900}).new_page(), campaign_url)
+        finally:
+            b.close()
+
+
+_waiting: dict = {}         # campaign url -> (look again after, why)
+
+
+def blocked(campaign_url: str, look=look) -> str | None:
+    """Why a clip posted now couldn't be submitted, or None. Asked before posting: a post that can't go in earns nothing."""
+    until, why = _waiting.get(campaign_url, (0.0, None))
+    if time.monotonic() < until:
+        return why
+    with session_scope() as s:
+        if not ready(s):                                         # you submit by hand
+            return None
+        state = vault.get(s, "cr_session")
+    again = 1800
+    try:
+        look(state, campaign_url)
+        _waiting.pop(campaign_url, None)
+        return None
+    except NewNotice as e:
+        now = str(e)
+    except NeedsYou as e:
+        now = str(e)
+        with session_scope() as s:
+            s.merge(SystemFlag(key=NEEDS_LOGIN, value={"why": now, "at": utcnow().isoformat()}))
+    except Exception as e:  # noqa: BLE001
+        now, again = f"the submit form didn't open ({type(e).__name__})", 300
+    _waiting[campaign_url] = (time.monotonic() + again, now)
+    if now != why:
+        notify("warn", f"Clips wait in the queue: {now}", campaign_url)
+    return now
 
 
 def _signed_in(page) -> bool:
@@ -198,13 +293,15 @@ def run_due(log=print, now=None, send=submit) -> int:
             auto = dict((sub.pack or {}).get("auto") or {})
             auto["tries"] = auto.get("tries", 0) + 1
             sub.pack = {**(sub.pack or {}), "auto": auto}        # counted before trying, so a crash can't loop
-        said, err, stop = None, None, False
+        said, err, stop, signed_out = None, None, False, False
         try:
             said, state = send(state, where, link)
         except NeedsYou as e:
-            err, stop = str(e), True
+            err, stop, signed_out = str(e), True, True
             with session_scope() as s:
                 s.merge(SystemFlag(key=NEEDS_LOGIN, value={"why": err, "at": utcnow().isoformat()}))
+        except NewNotice as e:                               # only this campaign waits for you, the login is fine
+            err, stop = str(e), True
         except SubmitRefused as e:
             err, stop = f"Content Rewards refused it: {e}", True
         except Exception as e:  # noqa: BLE001
@@ -225,6 +322,6 @@ def run_due(log=print, now=None, send=submit) -> int:
             if last:
                 notify("error", f"Couldn't submit this post to '{title}': {err}. Submit it yourself within "
                                 f"30 minutes of posting: open {where} and paste {link}", link)
-        if stop and isinstance(err, str) and "refused" not in err:
+        if signed_out:
             break                                                # signed out: the rest would fail the same way
     return done
