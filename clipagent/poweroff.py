@@ -1,6 +1,6 @@
 """Turn the PC off when the night's last post is up and submitted (`agent poster --power-off`).
 
-Only after this poster has posted something, so switching the PC on during the day never turns it straight off again.
+Only at night (NIGHT, your local time) and after this poster has posted something, so switching the PC on during the day never turns it straight off again.
 Anything unfinished or failed keeps it on. You get five minutes to press Cancel.
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ from .models import Clip, Post, Submission, utcnow
 
 NEXT_SOON = timedelta(hours=3)       # a post due sooner than this belongs to the same night
 TONIGHT = timedelta(hours=12)
+NIGHT = (23, 7)                      # posts may go out at any hour, but the PC only turns off between these, local time
 WARN_S = 300
 BUSY = ("CLAIMED", "PUBLISHING", "CHECKING", "RETRY")
 
@@ -33,6 +34,8 @@ class PowerOff:
         for pid in s.scalars(select(Post.id).where(Post.status.in_(("FAILED", "BLOCKED")), Post.mode != "dry_run")).all():
             self.failed.setdefault(pid, None if self.first else now)
         self.first = False
+        if not _night(now):
+            return "it's still daytime"
         since = max(self.since, now - TONIGHT)
         done = s.scalars(select(Post).where(Post.status == "PUBLISHED", Post.mode != "dry_run", Post.published_at >= since)).all()
         if not done:
@@ -68,6 +71,11 @@ class PowerOff:
 def check_supported() -> None:
     if os.name != "nt":
         raise RuntimeError("turning the PC off is only built for Windows")
+
+
+def _night(now: datetime) -> bool:
+    h = now.astimezone().hour
+    return h >= NIGHT[0] or h < NIGHT[1]
 
 
 def _ask() -> bool:

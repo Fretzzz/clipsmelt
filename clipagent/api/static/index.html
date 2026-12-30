@@ -443,7 +443,7 @@ function when(iso) {
 function until(iso) { const m = Math.round((new Date(iso) - Date.now()) / 60000);
   return m < 2 ? "in a minute or two" : m < 60 ? `in ${m} min` : m < 1440 ? `in ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `in ${Math.round(m / 1440)} day${m < 2160 ? "" : "s"}`; }
 function peakText() { const h = (x) => `${x % 12 || 12} ${x < 12 || x === 24 ? "AM" : "PM"}`, p = Object.entries(S.line.peak || {});
-  return S.auto?.on && p.length ? p.map(([k, [a, b]]) => `${PLAT[k] || k} ${h(a)} to ${h(b)}`).join(", ") + ", New York time" : ""; }
+  return S.auto?.on && p.length ? p.map(([k, [a, b]]) => `${PLAT[k] || k} ${b - a >= 24 ? "whenever the PC is on" : `${h(a)} to ${h(b)} New York time`}`).join(", ") : ""; }
 
 function finishRow(c) {
   const f = c.qa?.finish || {}, on = f.status === "running" && f.started_at, m = on ? (Date.now() - new Date(f.started_at)) / 60000 : 0;
@@ -459,7 +459,7 @@ function renderHome(queued, finishing) {
     const c = asPosted(byId[q.clip_id], q.platform);
     return `<div class="clip slot ${esc(q.platform)}${q === coming[0] ? " first" : ""}" data-key="${q.id}" data-open="${c.id}" data-video="${esc(c.video || "")}" tabindex="0" role="button" aria-label="${esc(`${clock(new Date(q.eta))}, ${PLAT[q.platform]}: ${c.title}`)}">
       <b>${esc(clock(new Date(q.eta)))}</b><span class="by">${esc(PLAT[q.platform] || q.platform)}</span><div class="thumb">${c.thumb ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">` : ""}<span class="tag">${fmtDur(c.duration)}</span></div><div class="t">${esc(c.title)}</div></div>`; }).join("")}</div></div>`).join("");
-  $("#reelNote").textContent = [held.length && `${held.length} more wait${held.length === 1 ? "s" : ""}, because ${names} is paused.`, !queued.length && "Nothing is scheduled. Approve a clip, then queue it under Posting.", coming.length && peak && `Timed for peak hours: ${peak}.`].filter(Boolean).join(" ");
+  $("#reelNote").textContent = [held.length && `${held.length} more wait${held.length === 1 ? "s" : ""}, because ${names} is paused.`, !queued.length && "Nothing is scheduled. Approve a clip, then queue it under Posting.", coming.length && peak && `Posting hours: ${peak}.`].filter(Boolean).join(" ");
   $("#editing").hidden = !finishing.length;
   const order = [...finishing].sort((a, b) => (b.qa?.finish?.status === "running") - (a.qa?.finish?.status === "running"));
   $("#editing").view = `<div class="cardhead"><h3>Final edits</h3><span class="fine">${finishing.length} to go</span></div>${order.slice(0, 3).map(finishRow).join("")}
@@ -490,7 +490,7 @@ function renderReady(list, finishing) {
   items.forEach(q => add(q.held ? `On hold: ${PLAT[q.platform]} ${q.account} is paused` : q.eta ? cap(dayName(new Date(q.eta))) : "Waiting", queuedRow(byId[q.clip_id], q)));
   finishing.forEach(c => add("Getting the final edit", finishRow(c)));
   const peak = peakText();
-  $("#readyList").view = groups.size ? `${peak ? `<p class="sub">Posts by itself, timed for peak hours: ${esc(peak)}.</p>` : ""}${[...groups].map(([t, h]) => `<h4 data-key="h${esc(t)}">${esc(t)}</h4><div class="list" data-key="l${esc(t)}">${h}</div>`).join("")}`
+  $("#readyList").view = groups.size ? `${peak ? `<p class="sub">Posts by itself. Posting hours: ${esc(peak)}.</p>` : ""}${[...groups].map(([t, h]) => `<h4 data-key="h${esc(t)}">${esc(t)}</h4><div class="list" data-key="l${esc(t)}">${h}</div>`).join("")}`
     : empty("send", "Nothing to post yet.", "Clips you approve land here.");
 }
 

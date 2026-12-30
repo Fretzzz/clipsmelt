@@ -105,7 +105,7 @@ fine; with a real account, do each task before you tick it off.
 | `agent serve` | Opens the dashboard |
 | `agent run` | Keeps finding, editing and checking clips |
 | `agent cr-notice` | Shows a campaign's new rules notice and lets you agree to it. Until you do, that campaign's clips wait in the queue |
-| `agent poster` | Posts the queue and keeps logins fresh. With `--power-off` it turns a Windows PC off after the night's last post. With `DELETE_POSTED_CLIPS=true` it deletes a clip's video files once every post is up and submitted. It also checks YouTube views every hour, and tells you once when a campaign that wants an analytics recording (`"analytics_recording": true` in its rules) can have one |
+| `agent poster` | Posts the queue and keeps logins fresh. With `--power-off` it turns a Windows PC off after the night's last post, and only between 11 PM and 7 AM. With `DELETE_POSTED_CLIPS=true` it deletes a clip's video files once every post is up and submitted. It also checks YouTube views every hour, and tells you once when a campaign that wants an analytics recording (`"analytics_recording": true` in its rules) can have one |
 | `agent status` | Shows what's waiting, posted and earning |
 | `agent halt` / `agent resume` | Stops everything / starts again |
 

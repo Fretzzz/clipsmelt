@@ -1,5 +1,5 @@
 """The PC only turns off after the night's last post is up and submitted, and never right after it was switched on."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -15,6 +15,7 @@ def off(monkeypatch):
     calls = []
     monkeypatch.setattr(poweroff, "_ask", lambda: calls.append("ask") or True)
     monkeypatch.setattr(poweroff, "_shutdown", lambda: calls.append("off"))
+    monkeypatch.setattr(poweroff, "_night", lambda now: True)
     return calls
 
 
@@ -73,3 +74,17 @@ def test_unfinished_or_failed_keeps_it_on(q, session, off, what):  # noqa: F811
                          status="CHECKING" if what == "busy" else "FAILED"))
     session.commit()
     assert not w.step(log=lambda *_: None) and off == []
+
+
+def test_stays_on_in_the_daytime(q, session, off, monkeypatch):  # noqa: F811
+    w = poweroff.PowerOff(utcnow() - timedelta(minutes=1))
+    _posted(session)
+    monkeypatch.setattr(poweroff, "_night", lambda now: False)
+    assert not w.step(log=lambda *_: None) and off == []
+    monkeypatch.setattr(poweroff, "_night", lambda now: True)
+    assert w.step(log=lambda *_: None) and off == ["ask", "off"]              # the same posts still count at night
+
+
+@pytest.mark.parametrize("hour, night", [(6, True), (7, False), (14, False), (22, False), (23, True)])
+def test_night_is_local_time(hour, night):
+    assert poweroff._night(datetime(2026, 12, 30, hour, 30).astimezone()) is night
