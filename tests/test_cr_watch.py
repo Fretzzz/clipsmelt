@@ -82,6 +82,8 @@ def test_an_appeal_under_way_is_left_alone(session, world):
 
 def test_reply_makes_one_card_that_goes_when_you_answer(session, world):
     _, _, _, page, told, look = world
+    page["threads"] = [thread(None, None, role=None)]        # opened, nothing written yet
+    assert look(-2) == 0 and not told
     page["threads"] = [thread("2027-01-01T04:00:00Z", "Send a recording")]
     assert look() == 1 and look(2) == 0
     assert "Send a recording" in open_cards(session, "REPLY")[0].summary

@@ -116,7 +116,7 @@ def apply(s, seen: dict) -> list[tuple[str, str]]:
         if t.get("lastMessageRole") == "creator":            # you answered
             if camp:
                 read(s, camp, ACTOR)
-        elif before.get(t["id"]) != t["lastMessageAt"]:
+        elif t.get("lastMessageRole") == "org" and before.get(t["id"]) != t["lastMessageAt"]:      # a chat can be empty
             text = " ".join((t.get("lastMessagePreview") or "").split())
             name = (t.get("subject") or {}).get("campaignName") or "Content Rewards"
             news.append((f"ClipSmelt: {name} wrote to you", text))
