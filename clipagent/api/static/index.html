@@ -405,12 +405,16 @@ function render() {
 const countReview = () => S.clips.filter(c => c.state === "AWAITING_APPROVAL").length;
 function setBadge(id, n, hot) { const b = $("#b-" + id); b.textContent = n; b.className = "badge" + (hot && n ? " hot" : "") + (n ? "" : " zero"); }
 function askTitle(a) { return { TERMS:"Join this campaign in Content Rewards", RULES_CHANGED:"A campaign changed its rules", SUBMISSION:"Submit a post in Content Rewards",
-  HEALTH:"An account needs attention", PERMISSION:"Footage permission needed", ANALYTICS:"Record your YouTube analytics" }[a.kind] || "Something needs you"; }
+  HEALTH:"An account needs attention", PERMISSION:"Footage permission needed", ANALYTICS:"Record your YouTube analytics",
+  APPEAL:"A clip was rejected", REPLY:"A brand wrote to you" }[a.kind] || "Something needs you"; }
 function askButton(a) {
   if (a.kind === "TERMS") return `<button class="primary" data-act="accept" data-id="${a.entity_id}">I joined it in CR</button>`;
   if (a.kind === "RULES_CHANGED") return `<button class="primary" data-tabgo="campaigns">See what changed</button>`;
   if (a.kind === "SUBMISSION") return `<button class="primary" data-tabgo="payouts">Open submissions</button>`;
   if (a.kind === "ANALYTICS") return `<button class="primary" data-act="recorded" data-id="${a.entity_id}">I sent the recording</button>`;
+  const cr = `<a href="https://contentrewards.com/c/support" target="_blank" rel="noopener"><button class="primary">Open in Content Rewards</button></a>`;
+  if (a.kind === "APPEAL") return `${cr}<button data-act="closeSub" data-id="${a.entity_id}">Leave it rejected</button>`;
+  if (a.kind === "REPLY") return `${cr}<button data-act="replyRead" data-id="${a.entity_id}">Got it</button>`;
   return `<button data-tabgo="accounts">Open</button>`;
 }
 
@@ -776,7 +780,7 @@ const EV = {
   "state.NEEDS_HUMAN": "A clip needs a look", "state.ACTIVE": "Became active", "state.PAUSED": "Paused",
   "asset.ingested": "Footage downloaded", "ingest.refused": "Couldn't get footage", "asset.analyzed": "Footage analysed",
   "approval.requested": "Waiting on your decision", "approval.decided": "You made a decision",
-  "submission.submitted": "Submitted in Content Rewards", "submission.approved": "Brand approved a submission",
+  "submission.submitted": "Submitted in Content Rewards", "submission.approved": "Brand approved a submission", "submission.rejected": "Brand rejected a submission",
   "incident.opened": "Problem logged", "incident.resolved": "Problem fixed", "post.queued": "Clip added to the posting queue", "post.unqueued": "Clip taken out of the queue", "account.hold_on": "One account paused", "account.hold_off": "Account may post again", "halt.on": "Everything paused", "halt.off": "Resumed",
 };
 function evRow(e) {
@@ -903,6 +907,8 @@ document.addEventListener("click", async (ev) => {
       async () => { await post(`/api/discover/${d.id}/go`); toast("Added. Join it in Content Rewards, then press I joined."); await refresh(); selectTab("campaigns"); }); }
   if (d.act === "findSkip") { await post(`/api/discover/${d.id}/skip`); toast("Skipped. It won't be suggested again."); refresh(); return; }
   if (d.act === "recorded") { await post(`/api/campaigns/${d.id}/recorded`); toast("Good. The reminder is gone."); refresh(); return; }
+  if (d.act === "replyRead") { await post(`/api/campaigns/${d.id}/reply-read`); refresh(); return; }
+  if (d.act === "closeSub") { await post(`/api/submissions/${d.id}/close`); toast("OK, left as it is."); refresh(); return; }
   if (d.act === "resolve") { await post(`/api/incidents/${d.id}/resolve`); refresh(); return; }
   if (d.act === "review") return form(`<h3>Result from Content Rewards</h3>
       <label class="fine">Outcome<select name="outcome"><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>

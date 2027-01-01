@@ -420,6 +420,14 @@ def cr_login() -> None:
     sign_in(click.echo)
 
 
+@main.command("cr-check")
+def cr_check() -> None:
+    """Look now for approvals, rejections and replies in Content Rewards (the poster does this every hour)."""
+    from .cr_watch import run_once
+    if not run_once(log=click.echo, force=True):
+        click.echo("Nothing new.")
+
+
 @main.command("cr-notice")
 def cr_notice() -> None:
     """Read a campaign's new notice and agree to it, so its clips can be posted and submitted again."""

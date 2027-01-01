@@ -306,11 +306,11 @@ def last_beat(s: Session) -> datetime | None:
 
 
 def run_forever(every: int = 60, log=print, power_off: bool = False) -> None:
-    from . import analytics, autopilot, cr_submit, poweroff, tidy
+    from . import analytics, autopilot, cr_submit, cr_watch, poweroff, tidy
     from .backup import backup_if_due
     daily = 0.0
     steps = [beat, lambda: run_once(log=log, blocked=cr_submit.blocked), lambda: cr_submit.run_due(log=log), lambda: autopilot.step(log=log),
-             lambda: tidy.run_once(log=log), lambda: analytics.run_once(log=log)]
+             lambda: tidy.run_once(log=log), lambda: analytics.run_once(log=log), lambda: cr_watch.run_once(log=log)]
     if power_off:
         night = poweroff.PowerOff()
         steps.append(lambda: night.step(log=log))

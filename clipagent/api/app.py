@@ -542,6 +542,14 @@ def analytics_recorded(cid: str):
         return {"result": "ok"}
 
 
+@app.post("/api/campaigns/{cid}/reply-read")
+def reply_read(cid: str):
+    from .. import cr_watch
+    with session_scope() as s:
+        cr_watch.read(s, s.get(Campaign, _uuid(cid)), "operator:dashboard")
+        return {"result": "ok"}
+
+
 @app.post("/api/campaigns/{cid}/reapprove")
 def reapprove(cid: str):
     with session_scope() as s:
@@ -611,6 +619,13 @@ def review(sid: str, body: dict = Body(...)):
                                              body.get("reason", ""), body.get("views"),
                                              body.get("earnings_usd"), "operator:dashboard"))
         return {"result": "ok"}
+
+
+@app.post("/api/submissions/{sid}/close")
+def close_submission(sid: str):
+    with session_scope() as s:
+        submission.close(s, s.get(Submission, _uuid(sid)), "operator:dashboard")
+        return {"result": "CLOSED"}
 
 
 @app.get("/api/incidents")
