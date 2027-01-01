@@ -156,3 +156,10 @@ def test_open_on_the_jump():
     assert ("impact-bass-1", 0.5, au.SFX["impact-bass-1"]) in o["sfx"] and min(t for _, t, _ in o["sfx"]) < .2
     plain = au.overlay(rows, [(0.0, "x")], 310)
     assert "opn" not in "".join(plain["body"])
+
+
+def test_only_real_jumps_hit_hard_in_the_opening():
+    rows = [{"t": t, "bid": b, "left": None, "sold": False, "new": t > 0} for t, b in ((0.0, 2), (0.5, 32), (1.1, 205), (1.4, 220), (3.0, 500))]
+    sfx = au.overlay(rows, [(0.0, "x")], None, 2.0)["sfx"]
+    assert [t for n, t, _ in sfx if n == "impact-bass-1"] == [0.5, 1.1]
+    assert 1.4 in [t for n, t, _ in sfx if n == "pop"]

@@ -373,7 +373,7 @@ def _base(video: Path, lay: dict, parts, out: Path, opening: float = 0.0) -> Pat
     cv2.imwrite(str(mp), mask)
     f, lab = [], ""
     for i, (a, b) in enumerate(parts):
-        z = OPEN_ZOOM if opening and not i else 1.09 if i % 2 else 1.0
+        z = OPEN_ZOOM if sum(y - x for x, y in parts[:i]) < opening - .2 else 1.09 if i % 2 else 1.0
         box_y = str(BOX_TOP)
         if opening:
             since = sum(y - x for x, y in parts[:i]) - opening
@@ -423,17 +423,22 @@ def overlay(rows: list[dict], texts: list[tuple[float, str]], big: int | None, o
         first = [r for r in rows if r["t"] < opening]
         rows = [{**first[-1], "t": opening, "new": False}] + [r for r in rows if r["t"] >= opening + .04]
         texts = [(max(t, opening), x) for t, x in texts]
+        hit = [r["t"] for p, r in zip(first, first[1:]) if r["new"] and r["bid"] >= 2 * p["bid"]]          # real jumps, not steps
         for i, r in enumerate(first):
             body.append(f'<div class="opn" id="o{i}"><div class="in"><i>BID</i><b>{money(r["bid"])}</b></div></div>')
             tw.append(f"gsap.set('#o{i}',{{autoAlpha:0}});tl.set('#o{i}',{{autoAlpha:1}},{r['t']:.3f});"
                       f"tl.set('#o{i}',{{autoAlpha:0}},{first[i + 1]['t'] if i + 1 < len(first) else opening:.3f});")
             if r["new"]:
-                tw.append(f"tl.fromTo('#o{i} .in',{{scale:{1.3 if i == 1 else 1.12}}},{{scale:1,duration:.3,ease:'back.out(2)',immediateRender:false}},{r['t']:.3f});")
-        if hit := [r["t"] for r in first if r["new"]]:
+                tw.append(f"tl.fromTo('#o{i} .in',{{scale:{1.3 if r['t'] in hit else 1.12}}},{{scale:1,duration:.3,ease:'back.out(2)',immediateRender:false}},{r['t']:.3f});")
+        if hit:
             body.append('<div id="flash"></div>')
-            tw.append(f"gsap.set('#flash',{{autoAlpha:0}});tl.fromTo('#flash',{{autoAlpha:.75}},{{autoAlpha:0,duration:.16,immediateRender:false}},{hit[0]:.3f});"
-                      f"tl.fromTo('#stage',{{scale:1.12}},{{scale:1,duration:.4,ease:'power3.out',immediateRender:false}},{hit[0]:.3f});")
-            sfx += [("whoosh-short", max(0.0, hit[0] - .42), SFX["whoosh-short"]), ("impact-bass-1", hit[0], SFX["impact-bass-1"])]   # never open on silence
+            tw.append("gsap.set('#flash',{autoAlpha:0});")
+            sfx.append(("whoosh-short", max(0.0, hit[0] - .42), SFX["whoosh-short"]))          # never open on silence
+        for t in hit:
+            tw.append(f"tl.fromTo('#flash',{{autoAlpha:.75}},{{autoAlpha:0,duration:.16,immediateRender:false}},{t:.3f});"
+                      f"tl.fromTo('#stage',{{scale:1.12}},{{scale:1,duration:.4,ease:'power3.out',immediateRender:false}},{t:.3f});")
+            sfx.append(("impact-bass-1", t, SFX["impact-bass-1"]))
+        sfx += [("pop", r["t"], SFX["pop"]) for r in first if r["new"] and r["t"] not in hit]
         tw.append(f"tl.fromTo('#c0 .in',{{scale:2.2,y:-120}},{{scale:1,y:0,duration:.28,ease:'power3.out',immediateRender:false}},{opening:.3f});")
     for i, (t, x) in enumerate(texts):
         body.append(f'<div class="ttl" id="t{i}"><span>{html.escape(x)}</span></div>')
