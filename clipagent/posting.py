@@ -110,15 +110,16 @@ def new_york(t: datetime) -> datetime:
     return u.astimezone(timezone(timedelta(hours=-4 if summer else -5)))
 
 
-def peak(t: datetime, hours: tuple[int, int]) -> datetime:
+def peak(t: datetime, hours: tuple[float, float]) -> datetime:
     """The first moment from t on inside the peak hours, New York time."""
     a, b = hours
     ny = new_york(t)
-    if a <= ny.hour < b:
+    at = ny.hour + ny.minute / 60
+    if a <= at < b:
         return t
-    day = ny.date() if ny.hour < a else ny.date() + timedelta(days=1)
-    guess = datetime(day.year, day.month, day.day, a, tzinfo=ny.tzinfo)
-    return guess + timedelta(hours=a - new_york(guess).hour)          # the clocks changed in between
+    day = ny.date() if at < a else ny.date() + timedelta(days=1)
+    guess = datetime(day.year, day.month, day.day, int(a), round(a % 1 * 60), tzinfo=ny.tzinfo)
+    return guess + timedelta(hours=int(a) - new_york(guess).hour)          # the clocks changed in between
 
 
 def good_time(t: datetime, by_itself: bool, platform: str = "") -> datetime:

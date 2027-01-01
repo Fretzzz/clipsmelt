@@ -192,6 +192,23 @@ def test_peak_hours_follow_new_york(monkeypatch):
     assert posting.good_time(at(12, 27, 17), True, "instagram") == at(12, 27, 17)            # no peak set: viewers are up
 
 
+def test_peak_hours_can_start_on_the_half_hour(monkeypatch):
+    from dataclasses import replace
+    from datetime import datetime, timezone
+    from clipagent.config import get_settings
+    get_settings.cache_clear() if hasattr(get_settings, "cache_clear") else None
+    monkeypatch.setenv("PEAK_HOURS", "youtube:16:30-20,instagram:17-21")
+    hours = get_settings().peak_hours
+    if hasattr(get_settings, "cache_clear"):
+        get_settings.cache_clear()
+    assert hours == {"youtube": (16.5, 20), "instagram": (17, 21)}
+    monkeypatch.setattr(posting, "get_settings", lambda s=posting.get_settings(): replace(s, peak_hours=hours))
+    at = lambda h, m, d=2: datetime(2027, 1, d, h, m, tzinfo=timezone.utc)
+    utc = lambda t: posting.good_time(t, True, "youtube").astimezone(timezone.utc)
+    assert utc(at(21, 29)) == at(21, 30) and utc(at(21, 31)) == at(21, 31)       # 4:29 and 4:31 PM in New York
+    assert utc(at(0, 59)) == at(0, 59) and utc(at(1, 0)) == at(21, 30)           # open until 8 PM
+
+
 def test_vault_is_sealed(session):
     vault.put(session, "x", {"key": "sk-secret"}); session.flush()
     assert "sk-secret" not in str(session.get(SystemFlag, "vault:x").value) and vault.get(session, "x") == {"key": "sk-secret"}

@@ -25,6 +25,12 @@ def _load_dotenv(path: Path) -> None:
         os.environ.setdefault(key, value)  # real env wins over .env
 
 
+def _hour(text: str) -> float:
+    """"16" or "16:30" as a number of hours."""
+    h, _, m = text.strip().partition(":")
+    return int(h) + int(m) / 60 if m else int(h)
+
+
 def _bool(name: str, default: bool) -> bool:
     v = os.environ.get(name)
     if v is None or v == "":
@@ -109,7 +115,7 @@ def get_settings() -> Settings:
         llm_model=os.environ.get("LLM_MODEL", "claude-opus-5-5"),
         audience_hours_utc=(tuple(int(x) for x in os.environ["AUDIENCE_HOURS_UTC"].split("-"))
                             if os.environ.get("AUDIENCE_HOURS_UTC") else None),
-        peak_hours={p.strip().lower(): tuple(int(x) for x in h.split("-")) for p, _, h in
+        peak_hours={p.strip().lower(): tuple(_hour(x) for x in h.split("-")) for p, _, h in
                     (x.partition(":") for x in os.environ.get("PEAK_HOURS", "").split(",") if ":" in x)},
         waking_hours=tuple(int(x) for x in os.environ.get("WAKING_HOURS", "9-23").split("-")),
         youtube_client_id=os.environ.get("YOUTUBE_CLIENT_ID", ""),

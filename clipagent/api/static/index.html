@@ -446,7 +446,7 @@ function when(iso) {
 }
 function until(iso) { const m = Math.round((new Date(iso) - Date.now()) / 60000);
   return m < 2 ? "in a minute or two" : m < 60 ? `in ${m} min` : m < 1440 ? `in ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `in ${Math.round(m / 1440)} day${m < 2160 ? "" : "s"}`; }
-function peakText() { const h = (x) => `${x % 12 || 12} ${x < 12 || x === 24 ? "AM" : "PM"}`, p = Object.entries(S.line.peak || {});
+function peakText() { const h = (x) => `${Math.floor(x) % 12 || 12}${x % 1 ? ":" + String(Math.round(x % 1 * 60)).padStart(2, "0") : ""} ${x < 12 || x === 24 ? "AM" : "PM"}`, p = Object.entries(S.line.peak || {});
   return S.auto?.on && p.length ? p.map(([k, [a, b]]) => `${PLAT[k] || k} ${b - a >= 24 ? "whenever the PC is on" : `${h(a)} to ${h(b)} New York time`}`).join(", ") : ""; }
 
 function finishRow(c) {
