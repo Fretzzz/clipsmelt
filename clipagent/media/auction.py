@@ -24,6 +24,7 @@ LATE = 0.25                                # a reading shows a bid up to half a 
 CAPTION_Y = 1440                           # every spoken word, always here in this look
 SPLIT_Y = 672                              # price box, title and bid above; the card below
 BOX_W, BOX_TOP = 790, 40
+OPEN_ZOOM = 1.3                            # "open on the jump": how much closer the card is
 TITLE_CHARS = 36                           # one line
 TARGET_S = 40.0                            # longer auctions lose their quiet stretches first
 BASE_LUFS = -24.0                          # room for the sounds; the finished clip is brought to the usual loudness
@@ -343,8 +344,9 @@ def outer_box(video: Path, lay: dict) -> tuple[int, int, int, int]:
     return max(0, a - 1), max(0, y0 - 2), min(W, b + 1), min(H, y1 + 2)
 
 
-def _base(video: Path, lay: dict, parts, out: Path) -> Path:
-    """Price box untouched on top, over a dark blurred copy of the stream; the card big below it."""
+def _base(video: Path, lay: dict, parts, out: Path, opening: float = 0.0) -> Path:
+    """Price box untouched on top, over a dark blurred copy of the stream; the card big below it.
+    `opening`: seconds before the price box slides in; the card starts closer."""
     import cv2
     import numpy as np
     x0, y0, x1, y1 = lay["pic"]
@@ -371,7 +373,11 @@ def _base(video: Path, lay: dict, parts, out: Path) -> Path:
     cv2.imwrite(str(mp), mask)
     f, lab = [], ""
     for i, (a, b) in enumerate(parts):
-        z = 1.09 if i % 2 else 1.0
+        z = OPEN_ZOOM if opening and not i else 1.09 if i % 2 else 1.0
+        box_y = str(BOX_TOP)
+        if opening:
+            since = sum(y - x for x, y in parts[:i]) - opening
+            box_y = f"'{BOX_TOP}-{BH + BOX_TOP}*pow(1-clip((t+{since:.4f})/0.28,0,1),3)'"
         w, h = even(cw / z), even(ch / z)
         x, y = x0 + round((x1 - x0 - w) / 2), round(ty + (ch - h) * .35)
         gh = even(min(ch, (x1 - x0) * SPLIT_Y / 1080))
@@ -379,7 +385,7 @@ def _base(video: Path, lay: dict, parts, out: Path) -> Path:
                  f"[q{i}]crop={w}:{h}:{x}:{y},scale=1080:{low}:flags=lanczos,setsar=1[c{i}];"
                  f"[r{i}]crop={even(x1 - x0) - 2}:{gh}:{x0}:{round(ty)},scale=270:168,boxblur=14:2,scale=1080:{SPLIT_Y},setsar=1,eq=brightness=-0.16:saturation=1.25[b{i}];"
                  f"[p{i}]crop={bw}:{bh}:{bx[0]}:{bx[1]},scale={BW}:{BH}:flags=lanczos,setsar=1,format=yuva420p[k{i}];[1:v]format=gray[m{i}];[k{i}][m{i}]alphamerge[x{i}];"
-                 f"[b{i}][c{i}]vstack[t{i}];[t{i}][x{i}]overlay={(1080 - BW) // 2}:{BOX_TOP}:shortest=1,format=yuv420p[v{i}];"
+                 f"[b{i}][c{i}]vstack[t{i}];[t{i}][x{i}]overlay={(1080 - BW) // 2}:{box_y}:shortest=1,format=yuv420p[v{i}];"
                  f"[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.012,afade=t=out:st={b - a - .012:.4f}:d=0.012[a{i}]")
         lab += f"[v{i}][a{i}]"
     ff.ffmpeg("-i", str(video), "-loop", "1", "-i", str(mp), "-filter_complex", ";".join(f) + f";{lab}concat=n={len(parts)}:v=1:a=1[v][a]",
@@ -402,12 +408,33 @@ CSS = """
 .cnt b{font-family:'Inter Tight';font-weight:900;font-size:92px;letter-spacing:-.02em;line-height:1}
 .cnt em{font:600 50px 'Montserrat',sans-serif;font-style:normal;color:#555;min-width:118px;text-align:right}
 .cnt em.hot{color:#d3121f}
+.opn{position:absolute;left:0;right:0;top:150px;text-align:center;z-index:9}
+.opn .in{display:inline-block;background:#fff;color:#000;border-radius:44px;padding:20px 56px 30px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.opn i{display:block;font:600 52px 'Montserrat',sans-serif;color:#555;line-height:1}
+.opn b{display:block;font-family:'Inter Tight';font-weight:900;font-size:330px;letter-spacing:-.03em;line-height:.98}
 """
 
 
-def overlay(rows: list[dict], texts: list[tuple[float, str]], big: int | None) -> dict:
-    """Title, counter and their sounds, as `extra` for bold_edit.compose. `big` = the amount that gets the impact."""
-    body, tw, sfx = [], [], [("whoosh-short", .10, SFX["whoosh-short"])]
+def overlay(rows: list[dict], texts: list[tuple[float, str]], big: int | None, opening: float = 0.0) -> dict:
+    """Title, counter and their sounds, as `extra` for bold_edit.compose. `big` = the amount that gets the impact.
+    Until `opening` only the bid is on screen, huge; then it drops to its usual place and the title comes in."""
+    body, tw, sfx = [], [], [("whoosh-short", opening or .10, SFX["whoosh-short"])]
+    if opening:
+        first = [r for r in rows if r["t"] < opening]
+        rows = [{**first[-1], "t": opening, "new": False}] + [r for r in rows if r["t"] >= opening + .04]
+        texts = [(max(t, opening), x) for t, x in texts]
+        for i, r in enumerate(first):
+            body.append(f'<div class="opn" id="o{i}"><div class="in"><i>BID</i><b>{money(r["bid"])}</b></div></div>')
+            tw.append(f"gsap.set('#o{i}',{{autoAlpha:0}});tl.set('#o{i}',{{autoAlpha:1}},{r['t']:.3f});"
+                      f"tl.set('#o{i}',{{autoAlpha:0}},{first[i + 1]['t'] if i + 1 < len(first) else opening:.3f});")
+            if r["new"]:
+                tw.append(f"tl.fromTo('#o{i} .in',{{scale:{1.3 if i == 1 else 1.12}}},{{scale:1,duration:.3,ease:'back.out(2)',immediateRender:false}},{r['t']:.3f});")
+        if hit := [r["t"] for r in first if r["new"]]:
+            body.append('<div id="flash"></div>')
+            tw.append(f"gsap.set('#flash',{{autoAlpha:0}});tl.fromTo('#flash',{{autoAlpha:.75}},{{autoAlpha:0,duration:.16,immediateRender:false}},{hit[0]:.3f});"
+                      f"tl.fromTo('#stage',{{scale:1.12}},{{scale:1,duration:.4,ease:'power3.out',immediateRender:false}},{hit[0]:.3f});")
+            sfx += [("whoosh-short", max(0.0, hit[0] - .42), SFX["whoosh-short"]), ("impact-bass-1", hit[0], SFX["impact-bass-1"])]   # never open on silence
+        tw.append(f"tl.fromTo('#c0 .in',{{scale:2.2,y:-120}},{{scale:1,y:0,duration:.28,ease:'power3.out',immediateRender:false}},{opening:.3f});")
     for i, (t, x) in enumerate(texts):
         body.append(f'<div class="ttl" id="t{i}"><span>{html.escape(x)}</span></div>')
         tw.append(f"gsap.set('#t{i}',{{autoAlpha:0}});tl.set('#t{i}',{{autoAlpha:1}},{t:.3f});")
@@ -437,7 +464,8 @@ def make(src: Path, start: float, end: float, words: list[dict], rules: dict, pr
          min_len: float = 10.0, max_len: float = 60.0, plan: dict | None = None) -> dict | None:
     """The whole edit. None = no price box or no bids to read: use the ordinary look.
     `plan` (hand-made) may give "parts", "titles" [(moment, text)], "auction" (corrected
-    "bids", "timer" or "sold"), "worth" and "fix" {heard: right}."""
+    "bids", "timer" or "sold"), "worth", "fix" {heard: right} and "jump_open", the seconds at the
+    start with nothing but the card and a huge bid: start the first part just before the bid jumps."""
     plan = plan or {}
     got = measure(src)
     if not got:
@@ -458,6 +486,7 @@ def make(src: Path, start: float, end: float, words: list[dict], rules: dict, pr
         sound.unlink(missing_ok=True)
         talk = [(max(start, x), min(end, y)) for x, y in talk if min(end, y) - max(start, x) > tighten.MIN_KEEP]
         parts = pick_parts(a, value, talk, start, end, min_len + .3)
+    opening = float(plan.get("jump_open") or 0)
     dur = sum(y - x for x, y in parts)
     if not min_len <= dur <= max_len:
         raise ValueError(f"the edit is {dur:.1f} s; the campaign allows {min_len:.0f} to {max_len:.0f} s")
@@ -468,12 +497,12 @@ def make(src: Path, start: float, end: float, words: list[dict], rules: dict, pr
     fix = plan.get("fix") or {}
     words = [{**w, "w": x} for w in words if (x := fix.get(w["w"].strip(), w["w"]))]          # "" = not a word anyone said
     proj.mkdir(parents=True, exist_ok=True)
-    base = _base(src, got["layout"], parts, proj / "auction_base.mp4")
+    base = _base(src, got["layout"], parts, proj / "auction_base.mp4", opening)
     rows = steps(a, parts)
     big = jump(a["bids"], value)
     look = {**{k: v for k, v in rules.items() if not k.startswith("_")}, "caption_style": "box"}
     info = be.build_project(proj, base, tighten.move_words(words, parts), 0, dur, look, caption_y=CAPTION_Y,
-                            extra=overlay(rows, texts, a["bids"][big][1] if big is not None else None))
+                            extra=overlay(rows, texts, a["bids"][big][1] if big is not None else None, opening))
     be.render(proj, final, log=lambda *_: None)
     rd.level(final)
     return {**info, "punches": [r["t"] for r in rows if r["new"]], "parts": parts, "titles": texts, "worth": value}

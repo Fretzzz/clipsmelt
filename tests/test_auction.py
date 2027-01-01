@@ -144,3 +144,15 @@ def test_too_short_or_too_long_a_title_stops_the_edit(tmp_path, monkeypatch):
         go(parts=[(0, 5)])
     with pytest.raises(ValueError, match="too long"):
         go(parts=[(0, 20)], titles=[(0, "x" * 40)])
+
+
+def test_open_on_the_jump():
+    rows = [{"t": 0.0, "bid": 2, "left": 12, "sold": False, "new": False}, {"t": 0.5, "bid": 310, "left": 11, "sold": False, "new": True},
+            {"t": 2.0, "bid": 430, "left": 9, "sold": False, "new": True}]
+    o = au.overlay(rows, [(0.0, "Worth only $325!")], 310, 1.5)
+    page = "".join(o["body"])
+    assert page.count('class="opn"') == 2 and "$2" in page and page.count('class="cnt"') == 2     # the huge bid, then the usual counter
+    assert any("'#t0',{autoAlpha:1},1.500" in x for x in o["tweens"])                              # no title before the opening is over
+    assert ("impact-bass-1", 0.5, au.SFX["impact-bass-1"]) in o["sfx"] and min(t for _, t, _ in o["sfx"]) < .2
+    plain = au.overlay(rows, [(0.0, "x")], 310)
+    assert "opn" not in "".join(plain["body"])
